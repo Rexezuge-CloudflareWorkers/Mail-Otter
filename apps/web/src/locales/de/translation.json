@@ -700,6 +700,10 @@
     "watchStartFailed": "Überwachung konnte nicht gestartet werden.",
     "watchStopFailed": "Überwachung konnte nicht gestoppt werden."
   },
+  "sessionError": {
+    "message": "Ihre Sitzung konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+    "title": "Konto konnte nicht geladen werden"
+  },
   "unauthorized": {
     "action": "Mit Cloudflare Zero Trust anmelden",
     "message": "Sie müssen sich authentifizieren, um auf diese Anwendung zuzugreifen.",

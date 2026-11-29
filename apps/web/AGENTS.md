@@ -8,6 +8,8 @@ Vite React SPA served at `/user`. Components under `src/components/`: `actions/`
 
 `Unauthorized`, `NoticeBar` and the timer behind `useNotice` are the kit's. What stays local is the URL seeding: `GET /api/oauth2/callback` redirects back with `?oauth2=connected|error`, so `hooks/useNotice.ts` reads that out of the query string and hands it to the kit's `useNotice` as `initial`.
 
+`useCurrentUser` is the kit's too, read through `currentUserClient` (`services/userService.ts`, built on `apiFetch` so the D1 bookmark still applies). `components/layout/SessionGate.tsx` maps its result: only a 401/403 renders `Unauthorized`; any other failure (5xx, network) renders a retryable error, never the sign-in prompt.
+
 Two consequences worth knowing:
 
 - The notice shape is `{ kind, message }`, not `{ type, text }`. Six copies of this hook and six of the banner each used a different pair of names, so every call site shuffled fields to feed a component its own hook had already produced. There is now one shape.

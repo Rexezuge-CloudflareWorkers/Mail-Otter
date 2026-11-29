@@ -58,9 +58,10 @@ describe('service module surface', () => {
 
 describe('userService', () => {
   it('reads the current user', async () => {
-    await service('userService').loadCurrentUser();
+    const client = service('userService').currentUserClient as unknown as { get: (path: string) => Promise<unknown> };
+    await client.get('/user/me');
     expect(url()).toBe('/user/me');
-    expect(init()?.method).toBeUndefined();
+    expect(init()?.method).toBe('GET');
   });
 
   it('writes the preferred language as a PUT body', async () => {

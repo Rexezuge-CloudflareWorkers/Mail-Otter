@@ -700,6 +700,10 @@
     "watchStartFailed": "Nie można rozpocząć obserwowania.",
     "watchStopFailed": "Nie można zatrzymać obserwowania."
   },
+  "sessionError": {
+    "message": "Nie udało się sprawdzić sesji. Spróbuj ponownie.",
+    "title": "Nie można wczytać konta"
+  },
   "unauthorized": {
     "action": "Uwierzytelnij się przez Cloudflare Zero Trust",
     "message": "Musisz się uwierzytelnić, aby uzyskać dostęp do aplikacji.",

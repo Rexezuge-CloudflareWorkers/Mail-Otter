@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { NoticeBar, Unauthorized } from '@rexezuge/web';
-import type { ActiveView } from './types';
+import { NoticeBar, useCurrentUser } from '@rexezuge/web';
+import type { ActiveView, CurrentUser } from './types';
 import { Header } from './components/layout/Header';
 import { SpaViewRouter } from './components/layout/SpaViewRouter';
+import { SessionGate } from './components/layout/SessionGate';
 import { ConfirmDeleteModal } from './components/modals/ConfirmDeleteModal';
 import { AuditLogsModal } from './components/modals/AuditLogsModal';
 import { IntegrationDeliveryLogsModal } from './components/modals/IntegrationDeliveryLogsModal';
@@ -11,7 +11,6 @@ import { NoticeContext } from './contexts/NoticeContext';
 import { UserContext } from './contexts/UserContext';
 import { MailboxCallbacksContext } from './contexts/MailboxCallbacksContext';
 import { useNotice } from './hooks/useNotice';
-import { useCurrentUser } from './hooks/useCurrentUser';
 import { useMailboxes } from './hooks/useMailboxes';
 import { useContextAudit } from './hooks/useContextAudit';
 import { useActions } from './hooks/useActions';
@@ -23,6 +22,7 @@ import { useChat } from './hooks/useChat';
 import { getUrlParam, useSyncedUrl } from './hooks/useSyncedUrl';
 import { useMailboxCallbacksValue } from './hooks/useMailboxCallbacksValue';
 import { useSpaLanguage } from './hooks/useSpaLanguage';
+import { currentUserClient } from './services/userService';
 import type { ApplicationContextDocumentStatus, EmailActionStatus } from './types';
 
 // Read URL params synchronously before first render so useState initializers can use them
@@ -44,12 +44,16 @@ const initialLogDocId = getUrlParam('logDocId', '');
 const NOTICE_STATUS_LABELS = { success: 'Success', error: 'Error' } as const;
 
 export default function SpaApp() {
-  const { t } = useTranslation();
   const [activeView, setActiveView] = useState<ActiveView>(initialView);
   const [isBusy, setIsBusy] = useState(false);
 
   const { notice, showNotice } = useNotice();
-  const { user, setUser, authorized } = useCurrentUser();
+  const session = useCurrentUser<CurrentUser>(currentUserClient);
+  // A language change returns the updated account; it replaces the loaded one
+  // rather than re-fetching, so the shell does not flash its loading state.
+  const [updatedUser, setUser] = useState<CurrentUser | null>(null);
+  const user = updatedUser ?? session.user;
+  const authorized = user !== null;
   const { language, languageStatus, languagePending, handleLanguageChange } = useSpaLanguage({ user, showNotice, setUser });
   const auditLogs = useAuditLogs({ showNotice });
 
@@ -139,22 +143,8 @@ export default function SpaApp() {
 
   const mailboxCallbacksValue = useMailboxCallbacksValue(mailboxes, contextAudit, isBusy, setActiveView);
 
-  if (authorized === null) {
-    return (
-      <div className="min-h-screen bg-[var(--color-surface-base)] flex items-center justify-center">
-        <div className="h-10 w-10 rounded-full border-2 border-[var(--color-accent)] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
-
-  if (!authorized || !user) {
-    return (
-      <Unauthorized
-        title={t('unauthorized.title', 'Access Required')}
-        message={t('unauthorized.message', 'You Must Authenticate To Access This Application.')}
-        actionLabel={t('unauthorized.action', 'Authenticate with Cloudflare Zero Trust')}
-      />
-    );
+  if (!user) {
+    return <SessionGate loading={session.loading} error={session.error} onRetry={session.reload} />;
   }
 
   const router = (

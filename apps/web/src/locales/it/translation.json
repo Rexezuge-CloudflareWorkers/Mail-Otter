@@ -700,6 +700,10 @@
     "watchStartFailed": "Impossibile avviare il monitoraggio.",
     "watchStopFailed": "Impossibile interrompere il monitoraggio."
   },
+  "sessionError": {
+    "message": "Non è stato possibile verificare la sessione. Riprova.",
+    "title": "Impossibile caricare il tuo account"
+  },
   "unauthorized": {
     "action": "Autenticati con Cloudflare Zero Trust",
     "message": "Devi autenticarti per accedere a questa applicazione.",

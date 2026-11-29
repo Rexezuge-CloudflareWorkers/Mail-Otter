@@ -1,9 +1,14 @@
+import { createApiClient } from '@rexezuge/web';
 import type { CurrentUser } from '../types';
-import { apiGet, apiPut } from '../lib/api';
+import { apiFetch, apiPut } from '../lib/api';
 
-export async function loadCurrentUser(): Promise<CurrentUser> {
-  return apiGet<CurrentUser>('/user/me');
-}
+/**
+ * The client the kit's `useCurrentUser` reads `/user/me` through.
+ *
+ * Built on `apiFetch` so the D1 session bookmark still rides along on the
+ * profile request, exactly as it does for every other `/user/*` call.
+ */
+export const currentUserClient = createApiClient(apiFetch);
 
 export async function updatePreferredLanguage(preferredLanguage: string): Promise<CurrentUser> {
   return apiPut<CurrentUser>('/user/me', { preferredLanguage });

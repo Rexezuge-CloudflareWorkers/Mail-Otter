@@ -700,6 +700,10 @@
     "watchStartFailed": "Unable To Start Watch.",
     "watchStopFailed": "Unable To Stop Watch."
   },
+  "sessionError": {
+    "message": "We Could Not Check Your Session. Please Try Again.",
+    "title": "Unable To Load Your Account"
+  },
   "unauthorized": {
     "action": "Authenticate with Cloudflare Zero Trust",
     "message": "You Must Authenticate To Access This Application.",

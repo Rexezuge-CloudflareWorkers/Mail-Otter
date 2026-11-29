@@ -700,6 +700,10 @@
     "watchStartFailed": "No se pudo iniciar la observación.",
     "watchStopFailed": "No se pudo detener la observación."
   },
+  "sessionError": {
+    "message": "No pudimos comprobar su sesión. Inténtelo de nuevo.",
+    "title": "No se pudo cargar su cuenta"
+  },
   "unauthorized": {
     "action": "Autenticarse con Cloudflare Zero Trust",
     "message": "Debe autenticarse para acceder a esta aplicación.",

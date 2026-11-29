@@ -700,6 +700,10 @@
     "watchStartFailed": "監視を開始できませんでした。",
     "watchStopFailed": "監視を停止できませんでした。"
   },
+  "sessionError": {
+    "message": "セッションを確認できませんでした。もう一度お試しください。",
+    "title": "アカウントを読み込めません"
+  },
   "unauthorized": {
     "action": "Cloudflare Zero Trustで認証します",
     "message": "このアプリケーションにアクセスするには認証が必要です。",

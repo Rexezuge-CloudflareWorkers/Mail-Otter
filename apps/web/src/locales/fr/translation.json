@@ -700,6 +700,10 @@
     "watchStartFailed": "Impossible de démarrer la surveillance.",
     "watchStopFailed": "Impossible d'arrêter la surveillance."
   },
+  "sessionError": {
+    "message": "Nous n'avons pas pu vérifier votre session. Veuillez réessayer.",
+    "title": "Impossible de charger votre compte"
+  },
   "unauthorized": {
     "action": "S'authentifier avec Cloudflare Zero Trust",
     "message": "Vous devez vous authentifier pour accéder à cette application.",

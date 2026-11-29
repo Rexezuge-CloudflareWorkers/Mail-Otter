@@ -15,29 +15,13 @@ allowBuilds:
 # here, and the kit is published by this org from the sibling SDK repo.
 minimumReleaseAge: 0
 
-overrides:
-  # One copy of every kit package, always.
-  #
-  # The kit versions in lockstep, but a publish does not reach the registry
-  # atomically: mid-window, `@rexezuge/http@1.7.2` can carry a dependency on
-  # `@rexezuge/errors@1.7.1` while this repo asks for 1.7.2 directly, and pnpm
-  # installs both.
-  #
-  # Two copies of a package that identifies its types with `instanceof` is a
-  # silent correctness bug, not a version warning. A `DatabaseError` thrown
-  # inside `@rexezuge/d1` stops being a `ServiceError` as far as this repo's
-  # boundary is concerned, so every catch that narrows on the taxonomy falls
-  # through to a masked 500 — and the failure names no package, so it reads as
-  # an error-mapping bug rather than an install-layout one.
-  #
-  # Bumping the kit is one line here plus the manifests. Drop the transitive
-  # rows once a publish has fully propagated and the resolver agrees without it.
-  '@rexezuge/d1': '1.7.2'
-  '@rexezuge/errors': '1.7.2'
-  '@rexezuge/http': '1.7.2'
-  '@rexezuge/i18n': '1.7.2'
-  '@rexezuge/identity': '1.7.2'
-  '@rexezuge/runtime': '1.7.2'
-  '@rexezuge/shared': '1.7.2'
-  '@rexezuge/tooling': '1.7.2'
-  '@rexezuge/web': '1.7.2'
+catalog:
+  '@rexezuge/d1': 1.9.4
+  '@rexezuge/errors': 1.9.4
+  '@rexezuge/http': 1.9.4
+  '@rexezuge/i18n': 1.9.4
+  '@rexezuge/identity': 1.9.4
+  '@rexezuge/runtime': 1.9.4
+  '@rexezuge/shared': 1.9.4
+  '@rexezuge/tooling': 1.9.4
+  '@rexezuge/web': 1.9.4

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { taskSpies } = vi.hoisted(() => ({
   taskSpies: {
@@ -124,6 +124,7 @@ vi.mock('@mail-otter/backend-services/subscription', () => ({
 }));
 
 import { CronTasksWorker } from '@mail-otter/background';
+import { MAX_RUN_AGE_MS } from '@mail-otter/background/CronTasksWorker';
 
 function createDurableObjectState(): DurableObjectState {
   return {
@@ -224,6 +225,50 @@ describe('CronTasksWorker', () => {
 
     resolveRefresh();
     await expect(firstResponsePromise).resolves.toHaveProperty('status', 200);
+  });
+
+  describe('stale run expiry', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('still blocks a run younger than the maximum age', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(1_778_200_000_000);
+      taskSpies.oauth2Refresh.mockReturnValueOnce(new Promise<void>(() => {}));
+      const worker = new CronTasksWorker(createDurableObjectState(), createEnv());
+      void worker.fetch(createRunRequest());
+      await Promise.resolve();
+
+      vi.setSystemTime(1_778_200_000_000 + MAX_RUN_AGE_MS - 1);
+      const response: Response = await worker.fetch(createRunRequest());
+
+      expect(response.status).toBe(202);
+      await expect(response.json()).resolves.toEqual({ status: 'already_running' });
+    });
+
+    it('expires a wedged run older than the maximum age and starts a new one', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(1_778_200_000_000);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      // The first run never settles: a provider call that hangs forever.
+      taskSpies.oauth2Refresh.mockReturnValueOnce(new Promise<void>(() => {}));
+      const worker = new CronTasksWorker(createDurableObjectState(), createEnv());
+      void worker.fetch(createRunRequest());
+      await Promise.resolve();
+
+      vi.setSystemTime(1_778_200_000_000 + MAX_RUN_AGE_MS);
+      const response: Response = await worker.fetch(createRunRequest());
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({ status: 'completed' });
+      expect(taskSpies.oauth2Refresh).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Expiring a cron run'));
+
+      // The replacement run released the guard; the next tick is not blocked.
+      const next: Response = await worker.fetch(createRunRequest());
+      expect(next.status).toBe(200);
+    });
   });
 
   it('rejects unsupported routes and methods', async () => {

@@ -174,6 +174,9 @@ describe('UserDAO identity columns', () => {
 describe('UserEmailDAO', () => {
   describe('register', () => {
     it('claims a free address', async () => {
+      // The upsert is conditional, so a claim succeeds only when the write
+      // reports a changed row.
+      mockRun.mockResolvedValue({ success: true, meta: { changes: 1 } });
       const dao = new UserEmailDAO(db());
       expect(await dao.register({ email: 'A@X.test', userId: 'usr_1', isVerified: true, now: 1 })).toBe('claimed');
       expect(preparedSql()).toContain('INSERT INTO user_emails');
@@ -191,9 +194,20 @@ describe('UserEmailDAO', () => {
 
     it('re-points a revoked address, releasing it for re-registration', async () => {
       mockFirst.mockResolvedValue({ email: 'a@x.test', user_id: 'usr_other', is_verified: 0, created_at: 0 });
+      mockRun.mockResolvedValue({ success: true, meta: { changes: 1 } });
       const dao = new UserEmailDAO(db());
       expect(await dao.register({ email: 'a@x.test', userId: 'usr_1', isVerified: true, now: 1 })).toBe('claimed');
       expect(preparedSql()).toContain('ON CONFLICT(email) DO UPDATE');
+    });
+
+    it('reports a lost race as already claimed', async () => {
+      // The pre-read saw a free address, but another claim verified it first, so
+      // the conditional upsert changed nothing. Re-pointing it here would be an
+      // account takeover.
+      mockRun.mockResolvedValue({ success: true, meta: { changes: 0 } });
+      const dao = new UserEmailDAO(db());
+      expect(await dao.register({ email: 'a@x.test', userId: 'usr_1', isVerified: true, now: 1 })).toBe('already-claimed');
+      expect(mockRun).toHaveBeenCalledOnce();
     });
   });
 

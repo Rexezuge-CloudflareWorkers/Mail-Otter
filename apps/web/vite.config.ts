@@ -32,6 +32,8 @@ const config = defineWebViteConfig({
   plugins: [react(), tailwindcss()],
   proxy: {
     '/api': { target: 'http://localhost:8787', changeOrigin: true },
+    // Every call the SPA makes is under `/user`; without this entry the dev server never reached the worker.
+    '/user': { target: 'http://localhost:8787', changeOrigin: true },
   },
   spaShell: {
     path: 'apps/api/src/generated/spa-shell.ts',
@@ -40,8 +42,23 @@ const config = defineWebViteConfig({
   },
 });
 
+/**
+ * The worker rejects a `/user` mutation whose Origin is not its own, and the dev server's Origin
+ * (localhost:5173) is not, so the dev proxy presents the worker's origin instead. Development only: a build
+ * has no proxy.
+ *
+ * TODO(sdk): `defineWebViteConfig`'s `ProxyEntry` has no `headers`, so the entry is widened here after the
+ * fact. Proposed fix: accept `headers` (or a `rewriteOrigin` flag) on `ProxyEntry` and pass it through.
+ */
+const devProxy = config.server?.proxy as Record<string, object> | undefined;
+const server = {
+  ...config.server,
+  proxy: { ...devProxy, '/user': { ...devProxy?.['/user'], headers: { Origin: 'http://localhost:8787' } } },
+};
+
 export default {
   ...config,
+  server,
   /**
    * Terser, with the two drops.
    *

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiDelete, apiFetch, apiGet, apiPost, apiPut, readJson, resetD1Bookmark } from '@/lib/api';
+import { api, apiDelete, apiGet, apiPost, apiPut, createClient } from '@/lib/api';
 import { formatNumberLocale, resolveLocale } from '@/lib/locale';
 import { LANGUAGE_STORAGE_KEY } from '@/i18n';
 
@@ -12,9 +12,6 @@ describe('api client', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    // The bookmark cache is module state that intentionally outlives a request;
-    // without this reset it leaks between tests in this file.
-    resetD1Bookmark();
     // A fresh Response per call: a Response body can only be read once.
     fetchMock = vi.fn().mockImplementation((): Promise<Response> => Promise.resolve(jsonResponse({ ok: true })));
     vi.stubGlobal('fetch', fetchMock);
@@ -47,17 +44,34 @@ describe('api client', () => {
     return new Headers(headers).get(name);
   };
 
-  describe('readJson', () => {
-    it('parses a successful response', async () => {
-      await expect(readJson(jsonResponse({ value: 1 }))).resolves.toEqual({ value: 1 });
+  describe('errors', () => {
+    it('surfaces the server envelope message', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ Exception: { Type: 'BadRequest', Message: 'bad input' } }, { status: 400 }));
+      await expect(apiGet('/user/applications')).rejects.toThrow('bad input');
     });
 
-    it('throws the response body as the error message', async () => {
-      await expect(readJson(new Response('boom', { status: 400 }))).rejects.toThrow('boom');
+    it('decodes the legacy error shape', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'Failure', message: 'legacy failure' }, { status: 500 }));
+      await expect(apiGet('/user/applications')).rejects.toThrow('legacy failure');
     });
 
-    it('falls back to the status when the error body is empty', async () => {
-      await expect(readJson(new Response('', { status: 500 }))).rejects.toThrow('HTTP 500');
+    it('carries the status on the error', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
+      await expect(apiGet('/user/applications')).rejects.toMatchObject({ status: 503 });
+    });
+  });
+
+  describe('contract client', () => {
+    it('reads and updates the current user through the user contract', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ email: 'a@example.com' }));
+      await expect(api.getCurrentUser()).resolves.toEqual({ email: 'a@example.com' });
+      expect(String(fetchMock.mock.calls[0][0])).toBe('/user/me');
+
+      fetchMock.mockResolvedValueOnce(jsonResponse({ email: 'a@example.com', preferredLanguage: 'de' }));
+      await api.updateCurrentUser({ body: { preferredLanguage: 'de' } });
+      expect(String(fetchMock.mock.calls[1][0])).toBe('/user/me');
+      expect(lastInit()?.method).toBe('PUT');
+      expect(bodyText()).toBe('{"preferredLanguage":"de"}');
     });
   });
 
@@ -108,39 +122,38 @@ describe('api client', () => {
   });
 
   describe('D1 bookmark handling', () => {
-    it('sends the bookmark back on subsequent user requests', async () => {
+    // A client owns its bookmark store, so each test builds its own over the stubbed transport.
+    const client = () => createClient((input, init) => fetch(input, init)).apiClient;
+
+    it('sends the bookmark back on subsequent requests', async () => {
+      const apiClient = client();
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { headers: { 'x-d1-bookmark': 'bookmark-2' } }));
-      await apiFetch('/user/me');
+      await apiClient.get('/user/me');
       expect(headerOf(fetchMock.mock.calls[0]?.[1] as RequestInit | undefined, 'x-d1-bookmark')).toBeNull();
 
-      await apiFetch('/user/applications');
+      await apiClient.get('/user/applications');
       expect(headerOf(lastInit(), 'x-d1-bookmark')).toBe('bookmark-2');
     });
 
-    it('never attaches the bookmark to a public request', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({}, { headers: { 'x-d1-bookmark': 'bookmark-2' } }));
-      await apiFetch('/user/me');
-      await apiFetch('/api/actions/action-1');
-      expect(headerOf(lastInit(), 'x-d1-bookmark')).toBeNull();
-    });
-
     it('keeps the newest bookmark rather than regressing', async () => {
+      const apiClient = client();
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { headers: { 'x-d1-bookmark': 'bookmark-5' } }));
-      await apiFetch('/user/me');
+      await apiClient.get('/user/me');
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { headers: { 'x-d1-bookmark': 'bookmark-1' } }));
-      await apiFetch('/user/me');
+      await apiClient.get('/user/me');
 
       // The stale 'bookmark-1' must not replace 'bookmark-5'.
       fetchMock.mockImplementation((): unknown => jsonResponse({}));
-      await apiFetch('/user/applications');
+      await apiClient.get('/user/applications');
       expect(headerOf(lastInit(), 'x-d1-bookmark')).toBe('bookmark-5');
     });
 
     it('ignores an empty bookmark header', async () => {
+      const apiClient = client();
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { headers: { 'x-d1-bookmark': ' '.repeat(3) } }));
-      await apiFetch('/user/me');
+      await apiClient.get('/user/me');
       fetchMock.mockImplementation((): unknown => jsonResponse({}));
-      await apiFetch('/user/applications');
+      await apiClient.get('/user/applications');
       expect(headerOf(lastInit(), 'x-d1-bookmark')).toBeNull();
     });
   });

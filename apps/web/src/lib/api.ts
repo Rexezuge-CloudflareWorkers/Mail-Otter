@@ -1,81 +1,48 @@
-const D1_BOOKMARK_HEADER: string = 'x-d1-bookmark';
-
-// Module state, deliberately: the bookmark must outlive a single request so a
-// browser session stays pinned to one D1 replica. The eslint-disable below is
-// the price of that, and the alternative (threading it through every caller)
-// would be worse.
-let latestD1Bookmark: string | undefined;
+import { createApiClient, createContractClient } from '@rexezuge/web';
+import type { ApiClient, FetchFn, QueryParams } from '@rexezuge/web';
+import { userContract } from '@mail-otter/contracts';
 
 /**
- * Clear the cached D1 session bookmark.
+ * Same-origin API. Every endpoint the SPA calls lives under `/user`, so relative
+ * paths keep the Access session and the browser sends the `Origin` header the
+ * worker's CSRF guard requires on a mutation. The kit client also round-trips the
+ * `x-d1-bookmark` header (the store belongs to the client, newest wins), which is
+ * what gives the SPA read-your-writes.
  *
- * The bookmark is deliberately module state — it must survive across requests so
- * a browser session stays pinned to one D1 replica for causal consistency. That
- * makes it leak between tests within a file, so this exists purely to restore
- * isolation; production code never needs it.
+ * `api` is the contract client for the endpoints already on `@mail-otter/contracts`;
+ * `apiGet` / `apiPost` / `apiPut` / `apiDelete` are the same transport for the rest.
+ *
+ * TODO(contracts): the helpers below go as the remaining endpoints move onto
+ * `@mail-otter/contracts` (see `docs/agents/contracts-todo.md`).
+ *
+ * The client is built over a `fetch` passed in, so a test drives it with a fake
+ * transport. The arrow in `appClient` defers the global lookup to call time, so a
+ * test that stubs `globalThis.fetch` after import still intercepts every request.
  */
-// eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- module state by design
-export function resetD1Bookmark(): void {
-  // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- see the declaration
-  latestD1Bookmark = undefined;
+export function createClient(fetchFn: FetchFn): {
+  apiClient: ApiClient;
+  api: ReturnType<typeof createContractClient<typeof userContract>>;
+} {
+  const apiClient = createApiClient(fetchFn, { credentials: 'same-origin' });
+  return { apiClient, api: createContractClient(userContract, { apiClient }) };
 }
 
-export async function apiFetch(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> {
-  const isUserRequest: boolean = getFetchPath(input).startsWith('/user/');
-  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-  if (isUserRequest && latestD1Bookmark && !headers.has(D1_BOOKMARK_HEADER)) {
-    headers.set(D1_BOOKMARK_HEADER, latestD1Bookmark);
-  }
+export const { apiClient, api } = createClient((input, init) => fetch(input, init));
 
-  const response: Response = await fetch(input, isUserRequest ? { ...init, headers } : init);
-  if (isUserRequest) {
-    rememberD1Bookmark(response.headers.get(D1_BOOKMARK_HEADER));
-  }
-  return response;
+export function apiGet<T>(path: string, params?: QueryParams): Promise<T> {
+  return apiClient.get<T>(path, params);
 }
 
-export async function readJson<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || `HTTP ${response.status}`);
-  }
-  return response.json();
+export function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return apiClient.post<T>(path, body);
 }
 
-function buildQuery(params: Record<string, string | string[] | undefined>): string {
-  const p = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === '') continue;
-    if (Array.isArray(value)) {
-      for (const v of value) p.append(key, v);
-    } else {
-      p.set(key, value);
-    }
-  }
-  return p.toString();
+export function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return apiClient.put<T>(path, body);
 }
 
-export async function apiGet<T>(path: string, params?: Record<string, string | string[] | undefined>): Promise<T> {
-  const qs = params ? buildQuery(params) : '';
-  return readJson<T>(await apiFetch(qs ? `${path}?${qs}` : path));
-}
-
-export async function apiPost<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
-  return readJson<T>(
-    await apiFetch(path, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-  );
-}
-
-export async function apiPut<T>(path: string, body: unknown): Promise<T> {
-  return apiPost<T>(path, body, 'PUT');
-}
-
-export async function apiDelete<T>(path: string, body: unknown): Promise<T> {
-  return apiPost<T>(path, body, 'DELETE');
+export function apiDelete<T>(path: string, body: unknown): Promise<T> {
+  return apiClient.delete<T>(path, body);
 }
 
 export async function fetchDocumentAuditLogs(
@@ -86,18 +53,4 @@ export async function fetchDocumentAuditLogs(
     `/user/application/context/document/${encodeURIComponent(contextDocumentId)}/logs`,
     cursor ? { cursor } : undefined,
   );
-}
-
-function getFetchPath(input: Parameters<typeof fetch>[0]): string {
-  const url: string = typeof input === 'string' || input instanceof URL ? input.toString() : input.url;
-  return new URL(url, location.origin).pathname;
-}
-
-function rememberD1Bookmark(bookmark: string | null): void {
-  const nextBookmark: string | undefined = bookmark?.trim() || undefined;
-  if (!nextBookmark) return;
-  if (!latestD1Bookmark || latestD1Bookmark < nextBookmark) {
-    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- see the declaration
-    latestD1Bookmark = nextBookmark;
-  }
 }

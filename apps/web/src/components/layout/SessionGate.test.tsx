@@ -4,7 +4,6 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCurrentUser } from '@rexezuge/web';
 import '@/i18n';
-import { resetD1Bookmark } from '@/lib/api';
 import { currentUserClient } from '@/services/userService';
 import type { CurrentUser } from '@/types';
 import { SessionGate } from './SessionGate';
@@ -42,7 +41,6 @@ async function renderHarness(): Promise<string> {
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  resetD1Bookmark();
   // `appendChild`, not `append`: the root tsconfig pulls in the Workers types,
   // whose `Element.append` (HTMLRewriter's) shadows the DOM signature.
   // eslint-disable-next-line unicorn/prefer-dom-node-append -- see above

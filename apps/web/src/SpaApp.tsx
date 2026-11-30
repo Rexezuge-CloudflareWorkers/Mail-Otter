@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { NoticeBar, useCurrentUser } from '@rexezuge/web';
+import { useCallback, useEffect, useState } from 'react';
+import { NoticeBar, useCurrentUser, useSpaLanguage } from '@rexezuge/web';
 import type { ActiveView, CurrentUser } from './types';
 import { Header } from './components/layout/Header';
 import { SpaViewRouter } from './components/layout/SpaViewRouter';
@@ -21,8 +21,8 @@ import { useActivity } from './hooks/useActivity';
 import { useChat } from './hooks/useChat';
 import { getUrlParam, useSyncedUrl } from './hooks/useSyncedUrl';
 import { useMailboxCallbacksValue } from './hooks/useMailboxCallbacksValue';
-import { useSpaLanguage } from './hooks/useSpaLanguage';
-import { currentUserClient } from './services/userService';
+import { spaI18n } from './i18n';
+import { currentUserClient, updatePreferredLanguage } from './services/userService';
 import type { ApplicationContextDocumentStatus, EmailActionStatus } from './types';
 
 // Read URL params synchronously before first render so useState initializers can use them
@@ -54,7 +54,33 @@ export default function SpaApp() {
   const [updatedUser, setUser] = useState<CurrentUser | null>(null);
   const user = updatedUser ?? session.user;
   const authorized = user !== null;
-  const { language, languageStatus, languagePending, handleLanguageChange } = useSpaLanguage({ user, showNotice, setUser });
+  const {
+    language,
+    status: languageStatus,
+    pending: languagePending,
+    changeLanguage,
+  } = useSpaLanguage({
+    preferred: user?.preferredLanguage,
+    supported: spaI18n.supported,
+    storageKey: spaI18n.storageKey,
+    runtime: spaI18n,
+    persist: async (tag: string): Promise<void> => {
+      setUser(await updatePreferredLanguage(tag));
+    },
+  });
+
+  useEffect(() => {
+    if (languageStatus === 'error') showNotice('error', 'Unable To Load Language.');
+  }, [languageStatus, showNotice]);
+
+  const handleLanguageChange = useCallback(
+    (tag: string) => {
+      void changeLanguage(tag).then((saved) => {
+        if (!saved) showNotice('error', 'Unable To Save Language.');
+      });
+    },
+    [changeLanguage, showNotice],
+  );
   const auditLogs = useAuditLogs({ showNotice });
 
   const contextAudit = useContextAudit({ showNotice });

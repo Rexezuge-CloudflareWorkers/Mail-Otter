@@ -6,10 +6,10 @@ type JsonValue = string | Json;
 
 // Resolved by Vite rather than by `node:fs`: under the jsdom environment
 // `import.meta.url` is an http URL, so a file-relative read is not portable.
-const TRANSLATIONS = import.meta.glob<{ default: Json }>('./*/translation.json', { eager: true });
+const TRANSLATIONS = import.meta.glob<{ default: Json }>('./locales/*/translation.json', { eager: true });
 
 const readLocale = (tag: string): Json => {
-  const module = TRANSLATIONS[`./${tag}/translation.json`];
+  const module = TRANSLATIONS[`./locales/${tag}/translation.json`];
   if (!module) throw new Error(`missing translation file for ${tag}`);
   return module.default;
 };

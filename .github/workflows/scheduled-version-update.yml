@@ -12,4 +12,3 @@ jobs:
     permissions:
       contents: write
     uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/version-update.yml@v1
-    secrets: inherit

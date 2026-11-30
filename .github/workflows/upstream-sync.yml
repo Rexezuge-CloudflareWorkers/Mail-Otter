@@ -12,4 +12,3 @@ jobs:
     permissions:
       contents: write
     uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/upstream-sync.yml@v1
-    secrets: inherit

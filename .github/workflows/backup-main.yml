@@ -13,4 +13,8 @@ jobs:
     permissions:
       contents: read
     uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/backup-main.yml@v1
-    secrets: inherit
+    secrets:
+      BACKUP_REPO_AZURE_DEVOPS_SSH_KEY: ${{ secrets.BACKUP_REPO_AZURE_DEVOPS_SSH_KEY }}
+      BACKUP_REPO_AZURE_DEVOPS_REPO_URL: ${{ secrets.BACKUP_REPO_AZURE_DEVOPS_REPO_URL }}
+      BACKUP_REPO_GITLAB_SSH_KEY: ${{ secrets.BACKUP_REPO_GITLAB_SSH_KEY }}
+      BACKUP_REPO_GITLAB_REPO_URL: ${{ secrets.BACKUP_REPO_GITLAB_REPO_URL }}

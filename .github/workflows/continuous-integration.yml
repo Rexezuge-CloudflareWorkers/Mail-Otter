@@ -24,4 +24,3 @@ jobs:
       # `@source` line in globals.css. The emitted stylesheet is the one place its absence shows, so build first.
       extra-gates: |
         pnpm --filter @mail-otter/web build && pnpm run verify:kit-css
-    secrets: inherit

@@ -3,7 +3,7 @@
 Scope: Wrangler bindings, build output, env vars. Parent index: `../../../AGENTS.md`.
 
 - Root package `@mail-otter/monorepo`, pnpm workspaces (`apps/*`, `packages/*`).
-- `apps/web/vite.config.ts` proxies `/api` → `http://localhost:8787` in dev; `closeBundle` embeds `dist/index.html` into `apps/api/src/generated/spa-shell.ts` (`SPA_HTML`) on build.
+- `apps/web/vite.config.ts` proxies `/api` and `/user` → `http://localhost:8787` in dev (the `/user` entry presents the worker's own `Origin`, which its CSRF guard requires on a mutation); `closeBundle` embeds `dist/index.html` into `apps/api/src/generated/spa-shell.ts` (`SPA_HTML`) on build.
 - `apps/api/wrangler.template.jsonc` is the config template — copy to `wrangler.jsonc` per deployer; no committed `wrangler.jsonc`.
 - The Worker serves the SPA only from its `/user/*` catch-all (`MailOtterWorker`: non-`/user/` paths return 404) so API routes aren't intercepted by the assets handler.
 - Worker bindings: D1 `DB`, KV `OAUTH2_TOKEN_CACHE`, Secrets Store `AES_ENCRYPTION_KEY_SECRET` / `ACTION_ENCRYPTION_KEY_SECRET` / `ACTION_SIGNING_SECRET`, AI `AI`, Vectorize `EMAIL_CONTEXT_INDEX`, Queue `EMAIL_EVENTS_QUEUE`, Workflow `EMAIL_PROCESSING_WORKFLOW`, DOs `CRON_TASKS` / `OAUTH2_TOKEN_REFRESHERS`, cron `*/10 * * * *`.
@@ -39,7 +39,7 @@ Every `getUserVectorNamespace` call site must therefore be fed the **anchor** (`
 
 ## Required vars (no defaults)
 
-`POLICY_AUD`, `TEAM_DOMAIN` — Cloudflare Access JWT verification (`@rexezuge/http`'s `authenticateAccess`, called from `MiddlewareHandlers`). No default; without both, every `/user/*` request answers 401 rather than falling open. `DEV_AUTH_EMAIL` is declared on `Env` so the bypass stays greppable — see `apps/api/AGENTS.md`.
+`POLICY_AUD`, `TEAM_DOMAIN` — Cloudflare Access JWT verification (`@rexezuge/http/hono`'s `accessAuth`, configured in `apps/api/src/middleware/userAuthentication.ts`). No default; without both, every `/user/*` request answers 401 rather than falling open. `DEV_AUTH_EMAIL` is declared on `Env` so the bypass stays greppable — see `apps/api/AGENTS.md`.
 
 ## Local-only (no default, not in `ConfigurationDefaults.ts`)
 

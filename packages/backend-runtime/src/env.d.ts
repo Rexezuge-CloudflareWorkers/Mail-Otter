@@ -18,7 +18,7 @@ declare global {
      * Cloudflare Access JWT verification.
      *
      * Read by `@rexezuge/http`'s `authenticateAccess` in
-     * `apps/api/src/middleware/MiddlewareHandlers.ts`. No defaults: without
+     * `apps/api/src/middleware/userAuthentication.ts`. No defaults: without
      * both, every `/user/*` request answers 401 rather than falling open.
      */
     TEAM_DOMAIN?: string;

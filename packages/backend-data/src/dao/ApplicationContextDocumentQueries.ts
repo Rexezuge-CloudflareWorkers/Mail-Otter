@@ -1,6 +1,6 @@
 import { APPLICATION_CONTEXT_DOCUMENT_STATUS_ACTIVE, APPLICATION_CONTEXT_DOCUMENT_STATUS_DELETED } from '@mail-otter/shared/constants';
 import { TimestampUtil } from '@mail-otter/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
 

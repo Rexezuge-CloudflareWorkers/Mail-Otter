@@ -7,7 +7,7 @@ import type {
   ProcessedMessage,
   ProviderSubscription,
 } from '@mail-otter/shared/model';
-import { BaseUrlUtil } from '@mail-otter/shared/utils';
+import { BaseUrlUtil, logTokenAdjacentError } from '@mail-otter/shared/utils';
 import { DigestConfigService } from '../digest/DigestConfigService';
 
 const WEBHOOK_PATH_SEGMENTS: Readonly<Record<string, string>> = {
@@ -57,7 +57,9 @@ class ApplicationResponseUtil {
         const digestService = new DigestConfigService(new ConnectedApplicationDAO(env.DB, masterKey));
         digestConfig = await digestService.getConfig(application.applicationId);
       } catch {
-        console.warn(`[ApplicationResponseUtil] Failed to fetch digest config for ${application.applicationId}`);
+        logTokenAdjacentError('warn', '[ApplicationResponseUtil] Failed to fetch digest config', {
+          applicationId: application.applicationId,
+        });
       }
     }
 

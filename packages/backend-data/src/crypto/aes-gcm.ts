@@ -1,23 +1,13 @@
-export async function generateAESGCMKey(): Promise<string> {
-  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-  const exported = await crypto.subtle.exportKey('raw', key);
-  return btoa(String.fromCodePoint(...new Uint8Array(exported)));
-}
-
-export async function encryptData(data: string, keyBase64: string, ivBase64?: string): Promise<{ encrypted: string; iv: string }> {
-  const keyBuffer = Uint8Array.from(atob(keyBase64), (c) => c.codePointAt(0) ?? 0);
-  const key = await crypto.subtle.importKey('raw', keyBuffer, { name: 'AES-GCM' }, false, ['encrypt']);
-
-  const iv = ivBase64 ? Uint8Array.from(atob(ivBase64), (c) => c.codePointAt(0) ?? 0) : crypto.getRandomValues(new Uint8Array(12));
-  const encoded = new TextEncoder().encode(data);
-  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
-
-  return {
-    encrypted: btoa(String.fromCodePoint(...new Uint8Array(encrypted))),
-    iv: btoa(String.fromCodePoint(...iv)),
-  };
-}
-
+/**
+ * The salted, HKDF-derived envelope used by `EmailActionDAO` (a per-row salt, info
+ * string `mail-otter-email-action-v1`).
+ *
+ * TODO(sdk): `@rexezuge/d1` only has the unsalted `encryptSecret` / `decryptSecret`
+ * envelope (the format every other column here uses, and what `EncryptedDAO.seal`
+ * / `open` write). A salted variant (`sealSalted` / `openSalted` taking an info
+ * string) would let this adapter go; until then it stays a thin local copy and
+ * the stored `payload_salt` / `result_salt` columns keep decrypting unchanged.
+ */
 export async function encryptDataWithSalt(
   data: string,
   masterKeyBase64: string,
@@ -35,17 +25,6 @@ export async function encryptDataWithSalt(
     iv: toBase64(iv),
     salt: toBase64(salt),
   };
-}
-
-export async function decryptData(encryptedBase64: string, ivBase64: string, keyBase64: string): Promise<string> {
-  const keyBuffer = Uint8Array.from(atob(keyBase64), (c) => c.codePointAt(0) ?? 0);
-  const key = await crypto.subtle.importKey('raw', keyBuffer, { name: 'AES-GCM' }, false, ['decrypt']);
-
-  const iv = Uint8Array.from(atob(ivBase64), (c) => c.codePointAt(0) ?? 0);
-  const encrypted = Uint8Array.from(atob(encryptedBase64), (c) => c.codePointAt(0) ?? 0);
-
-  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, encrypted);
-  return new TextDecoder().decode(decrypted);
 }
 
 export async function decryptDataWithSalt(

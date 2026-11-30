@@ -49,128 +49,27 @@ describe('BackgroundTaskRunDAO', () => {
     dao = new BackgroundTaskRunDAO(db);
   });
 
-  describe('startRun', () => {
-    it('inserts a running record and returns the runId', async () => {
+  /**
+   * The run history itself (`startRun` / `succeedRun` / `failRun` / `skipRun`, `getById`,
+   * `deleteOlderThan`) is `@rexezuge/d1`'s and is tested there. These pin only the surface the
+   * tasks and services in this repo depend on, so a kit change that moved it fails here.
+   */
+  describe('the kit run history', () => {
+    it('answers a generated run id and writes a running row', async () => {
       const runId = await dao.startRun({ taskType: 'calendar_sync', applicationId: 'app-1' });
-      expect(runId).toBe(mockUUID);
-      expect(db.prepare as ReturnType<typeof vi.fn>).toHaveBeenCalled();
+      expect(runId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(db.prepare as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO background_task_runs'));
     });
 
-    it('accepts undefined applicationId', async () => {
-      const runId = await dao.startRun({ taskType: 'some_task' });
-      expect(runId).toBe(mockUUID);
+    it('answers null, not undefined, for an unknown run', async () => {
+      await expect(dao.getById('missing')).resolves.toBeNull();
     });
-  });
 
-  describe('succeedRun', () => {
-    it('updates status to success when no failures', async () => {
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: vi.fn(() => ({ run: runFn })),
-        })),
-      };
+    it('prunes through the shared deleteOlderThan port', async () => {
+      db = makeDb({ runMeta: { changes: 7 } });
       dao = new BackgroundTaskRunDAO(db);
-
-      await dao.succeedRun(mockUUID, { itemsProcessed: 5, itemsFailed: 0 });
-      expect(runFn).toHaveBeenCalled();
-    });
-
-    it('updates status to partial_success when some failures exist', async () => {
-      const bindFn = vi.fn();
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: bindFn.mockReturnValue({ run: runFn }),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      await dao.succeedRun(mockUUID, { itemsProcessed: 5, itemsFailed: 2, summary: 'partial' });
-      const bindArgs = bindFn.mock.calls[0];
-      expect(bindArgs[0]).toBe('partial_success');
-    });
-
-    it('serializes details as JSON', async () => {
-      const bindFn = vi.fn();
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: bindFn.mockReturnValue({ run: runFn }),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      await dao.succeedRun(mockUUID, {
-        itemsProcessed: 1,
-        itemsFailed: 0,
-        details: { indexed: 3 },
-      });
-      // bind args: status, itemsProcessed, itemsFailed, summary, details, completedAt, runId
-      const allArgs: unknown[] = bindFn.mock.calls[0];
-      const detailsArg = allArgs.find((a) => typeof a === 'string' && a.startsWith('{'));
-      expect(detailsArg).toBe(JSON.stringify({ indexed: 3 }));
-    });
-  });
-
-  describe('failRun', () => {
-    it('marks run as error with error message', async () => {
-      const bindFn = vi.fn();
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: bindFn.mockReturnValue({ run: runFn }),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      await dao.failRun(mockUUID, 'Something exploded', { itemsProcessed: 2, itemsFailed: 1 });
-      expect(bindFn.mock.calls[0][0]).toBe('Something exploded');
-    });
-
-    it('uses defaults when partial input is omitted', async () => {
-      const bindFn = vi.fn();
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: bindFn.mockReturnValue({ run: runFn }),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      await dao.failRun(mockUUID, 'Error');
-      expect(bindFn.mock.calls[0][1]).toBe(0); // itemsProcessed
-      expect(bindFn.mock.calls[0][2]).toBe(0); // itemsFailed
-    });
-  });
-
-  describe('skipRun', () => {
-    it('marks run as skipped with optional reason', async () => {
-      const bindFn = vi.fn();
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: bindFn.mockReturnValue({ run: runFn }),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      await dao.skipRun(mockUUID, 'no-op');
-      expect(bindFn.mock.calls[0][0]).toBe('no-op');
-    });
-
-    it('uses null reason when none provided', async () => {
-      const bindFn = vi.fn();
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: bindFn.mockReturnValue({ run: runFn }),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      await dao.skipRun(mockUUID);
-      expect(bindFn.mock.calls[0][0]).toBeNull();
+      await expect(dao.deleteOlderThan(mockNow, 500)).resolves.toBe(7);
+      expect(db.prepare as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM background_task_runs'));
     });
   });
 
@@ -281,34 +180,6 @@ describe('BackgroundTaskRunDAO', () => {
 
       const result = await dao.listForUser('user@example.com', { limit: 200 });
       expect(result.runs).toHaveLength(50);
-    });
-  });
-
-  describe('pruneOldRuns', () => {
-    it('returns number of deleted rows', async () => {
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 7 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: vi.fn(() => ({ run: runFn })),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      const count = await dao.pruneOldRuns(mockNow - 86_400 * 30, 500);
-      expect(count).toBe(7);
-    });
-
-    it('returns 0 when nothing deleted', async () => {
-      const runFn = vi.fn().mockResolvedValue({ success: true, meta: { changes: 0 } });
-      db = {
-        prepare: vi.fn(() => ({
-          bind: vi.fn(() => ({ run: runFn })),
-        })),
-      };
-      dao = new BackgroundTaskRunDAO(db);
-
-      const count = await dao.pruneOldRuns(mockNow - 86_400 * 30, 500);
-      expect(count).toBe(0);
     });
   });
 });

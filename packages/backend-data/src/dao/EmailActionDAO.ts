@@ -20,7 +20,7 @@ import type { EmailActionRiskLevel, EmailActionStatus, EmailActionType, Provider
 import { TimestampUtil } from '@mail-otter/shared/utils';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
-import { EncryptedDAO } from './BaseDAO';
+import { EncryptedDAO } from '@rexezuge/d1';
 import { EmailActionQueries } from './EmailActionQueries';
 import type { EmailActionCounts, RecordEmailActionExecutionInput } from './EmailActionQueries';
 import type { D1Result } from '@rexezuge/d1';

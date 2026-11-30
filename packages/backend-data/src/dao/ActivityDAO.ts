@@ -9,7 +9,7 @@ import type {
 } from '@mail-otter/shared/model';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 
 interface ListActivityOptions {
   applicationId?: string;

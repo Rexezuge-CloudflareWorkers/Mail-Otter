@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { generateAESGCMKey } from '@mail-otter/backend-data/crypto';
 import { OAuth2AccessTokenCacheDAO } from '@mail-otter/backend-data/dao';
+
+/**
+A random 32-byte key, as the kit's envelope requires.
+*/
+const generateAESGCMKey = async (): Promise<string> => btoa(String.fromCodePoint(...crypto.getRandomValues(new Uint8Array(32))));
 
 function createKvStore(): KVNamespace {
   const storage: Map<string, string> = new Map<string, string>();

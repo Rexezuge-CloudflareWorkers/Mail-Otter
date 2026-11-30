@@ -92,7 +92,9 @@ describe('redacted error logging', () => {
     const lines = captureConsole(() => {
       logError('error', 'Nothing to add');
     });
-    expect(lines).toEqual(['Nothing to add']);
+    expect(lines).toHaveLength(1);
+    // The kit logger prefixes level, repository and channel; the message itself carries no separator.
+    expect(lines[0]).toMatch(/Nothing to add$/);
   });
 });
 
@@ -107,7 +109,7 @@ describe('token-adjacent error logging', () => {
       logTokenAdjacentError('error', 'OAuth2 token operation failed');
     });
     // The error object is deliberately not passed, so nothing about it is logged.
-    expect(lines.join('\n')).toBe('OAuth2 token operation failed');
+    expect(lines.join('\n')).toMatch(/OAuth2 token operation failed$/);
     expect(error.message).toContain(SECRETS[2]);
   });
 

@@ -27,6 +27,7 @@ import type {
   UpdateUserApplicationInput,
   UpdateWatchedFolderIdsInput,
 } from './ApplicationServiceTypes';
+import { logError } from '@mail-otter/shared/utils';
 
 /**
  * CRUD slice of `ApplicationService` (list/create/update/delete/ownership).
@@ -156,8 +157,7 @@ class ApplicationCrudService {
       const watchService: WatchService = await this.deps.watchService();
       await watchService.stopApplicationWatch(scope, applicationId);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[ApplicationService] Stop watch failed during application deletion, proceeding: ${message}`);
+      logError('warn', '[ApplicationService] Stop watch failed during application deletion, proceeding', error);
     }
 
     const applicationDAO = await this.deps.applicationDAO();

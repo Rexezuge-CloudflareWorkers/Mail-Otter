@@ -5,6 +5,7 @@ import type { OutboundIntegration } from '@mail-otter/shared/model';
 import type { GmailSummaryData, ImapSummaryData, JmapSummaryData, OutlookSummaryData } from '../email/processing/EmailProcessingTypes';
 import type { DispatchResult, EmailSummaryNotification } from './observers/IntegrationObserver';
 import { IntegrationObserverRegistry } from './observers/IntegrationObserverRegistry';
+import { logError, logTokenAdjacentError } from '@mail-otter/shared/utils';
 
 interface IntegrationServiceEnv {
   DB: D1Queryable;
@@ -71,9 +72,10 @@ class IntegrationService {
           result = { status: 'failure', httpStatus: null, errorMessage: msg };
         }
         if (result.status === 'failure') {
-          console.warn(
-            `[IntegrationService] Failed to dispatch to ${integration.integrationType} integration ${integration.integrationId}: HTTP ${result.httpStatus ?? 'n/a'}`,
-          );
+          logTokenAdjacentError('warn', `[IntegrationService] Failed to dispatch to ${integration.integrationType} integration`, {
+            integrationId: integration.integrationId,
+            httpStatus: String(result.httpStatus ?? 'n/a'),
+          });
         }
         try {
           await logDao.create({
@@ -84,8 +86,8 @@ class IntegrationService {
             errorMessage: result.errorMessage?.slice(0, 500) ?? null,
             emailSubject,
           });
-        } catch (logError: unknown) {
-          console.warn('[IntegrationService] Failed to write delivery log:', logError);
+        } catch (logFailure: unknown) {
+          logError('warn', '[IntegrationService] Failed to write delivery log', logFailure);
         }
       }),
     );

@@ -1,9 +1,9 @@
 [
-  "apps/web/src/components/mailboxes/RuleEditor.tsx",
-  "apps/web/src/components/views/ActionsView.tsx",
-  "packages/backend-data/src/dao/ApplicationContextDAO.ts",
-  "packages/backend-data/src/dao/ConnectedApplicationDAO.ts",
-  "packages/provider-clients/src/GmailProviderUtil.ts",
-  "packages/provider-clients/src/OutlookProviderUtil.ts",
-  "packages/shared/src/schema/input.ts"
+  {"file":"apps/web/src/components/mailboxes/RuleEditor.tsx","lines":595},
+  {"file":"apps/web/src/components/views/ActionsView.tsx","lines":478},
+  {"file":"packages/backend-data/src/dao/ApplicationContextDAO.ts","lines":567},
+  {"file":"packages/backend-data/src/dao/ConnectedApplicationDAO.ts","lines":441},
+  {"file":"packages/provider-clients/src/GmailProviderUtil.ts","lines":440},
+  {"file":"packages/provider-clients/src/OutlookProviderUtil.ts","lines":470},
+  {"file":"packages/shared/src/schema/input.ts","lines":473}
 ]

@@ -1,11 +1,9 @@
+import type { BadgeVariant } from '@rexezuge/web';
+import { Badge, Button, Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
 import type { ActivityEntry, ActivityEventType } from '../../services/activityService';
-import { Badge } from '../ui/Badge';
-import type { BadgeVariant } from '../ui/Badge';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
 import { FilterBar } from '../shared/FilterBar';
 import { LoadMoreButton } from '../shared/LoadMoreButton';
 import { MailboxSelect } from '../shared/MailboxSelect';

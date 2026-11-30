@@ -1,8 +1,8 @@
+import { Button } from '@rexezuge/web';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
 import { CollapsibleSection } from '../shared/CollapsibleSection';
-import { Button } from '../ui/Button';
 import { useMailboxCallbacks } from '../../contexts/MailboxCallbacksContext';
 
 const ALL_SECTIONS: Array<{ key: string }> = [

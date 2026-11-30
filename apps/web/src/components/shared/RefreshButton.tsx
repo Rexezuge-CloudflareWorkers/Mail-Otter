@@ -1,6 +1,6 @@
+import { Button } from '@rexezuge/web';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/Button';
 
 export function RefreshButton({ onRefresh, loading, className }: { onRefresh: () => void; loading?: boolean; className?: string }) {
   const { t } = useTranslation();

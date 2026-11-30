@@ -1,15 +1,13 @@
+import { Button, Card, cn } from '@rexezuge/web';
 import { useRef, useEffect, useState, Suspense, lazy } from 'react';
 import { Send, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
 import type { ChatMessage, ChatSource } from '../../services/chatService';
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { FilterBar } from '../shared/FilterBar';
 import { MailboxSelect } from '../shared/MailboxSelect';
 import { appName } from '../../lib/applications';
-import { cn } from '../../lib/utils';
 
 // Split react-markdown + remark-gfm out of the initial bundle; the chunk
 // loads on first assistant message and stays cached afterwards.

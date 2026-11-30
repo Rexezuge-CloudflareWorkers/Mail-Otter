@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
-import { Select } from '../ui/Input';
+import { Select } from '../ui/Field';
 
 export function MailboxSelect({
   value,

@@ -1,8 +1,7 @@
+import { Button, cn } from '@rexezuge/web';
 import { useTranslation } from 'react-i18next';
 import type { ContextAuditLog } from '../../types';
 import { formatTimestamp } from '../../lib/format';
-import { Button } from '../ui/Button';
-import { cn } from '../../lib/utils';
 import { RefreshButton } from '../shared/RefreshButton';
 import { ModalBody, ModalEmpty, ModalHeader, ModalRow, ModalShell, WIDE_MODAL_CLASS } from './ModalShell';
 

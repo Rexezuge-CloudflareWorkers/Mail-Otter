@@ -1,6 +1,6 @@
+import { cn } from '@rexezuge/web';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { cn } from '../../lib/utils';
 
 function isSafeHref(href?: string): boolean {
   if (!href) return false;

@@ -1,10 +1,9 @@
+import { Button, Card } from '@rexezuge/web';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
 import { formatExpiryTimestamp, formatTimestamp } from '../../lib/format';
 import { providerLabels } from '../../lib/providers';
 import { ConnectionBadge, WatchBadge } from '../ui/Badge';
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { Metric } from '../shared/Metric';
 import { ReadOnlyField } from '../shared/ReadOnlyField';
 import { WatchSection } from './WatchSection';

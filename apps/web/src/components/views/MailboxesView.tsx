@@ -1,3 +1,4 @@
+import { Card } from '@rexezuge/web';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
@@ -5,7 +6,6 @@ import { MailboxCard } from '../mailboxes/MailboxCard';
 import { MailboxDetail } from '../mailboxes/MailboxDetail';
 import type { ApplicationFormState } from '../mailboxes/MailboxForm';
 import { MailboxForm } from '../mailboxes/MailboxForm';
-import { Card } from '../ui/Card';
 import { useCurrentUserData } from '../../contexts/UserContext';
 import { useMailboxCallbacks } from '../../contexts/MailboxCallbacksContext';
 

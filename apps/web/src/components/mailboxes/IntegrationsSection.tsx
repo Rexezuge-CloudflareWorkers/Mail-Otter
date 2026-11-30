@@ -1,10 +1,9 @@
+import { Button, Input } from '@rexezuge/web';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OutboundIntegration, OutboundIntegrationType } from '../../types';
-import { Button } from '../ui/Button';
 import { IntegrationHealthBadge } from '../ui/Badge';
 import { CollapsibleSection } from '../shared/CollapsibleSection';
-import { Input } from '../ui/Input';
 import { useMailboxCallbacks } from '../../contexts/MailboxCallbacksContext';
 
 const TYPE_LABELS: Record<OutboundIntegrationType, string> = {

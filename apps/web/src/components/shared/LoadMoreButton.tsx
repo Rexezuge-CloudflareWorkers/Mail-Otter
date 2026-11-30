@@ -1,6 +1,6 @@
+import { Button } from '@rexezuge/web';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/Button';
 
 export function LoadMoreButton({
   onLoadMore,

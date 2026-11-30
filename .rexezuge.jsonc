@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/@rexezuge/tooling/schema/manifest.schema.json",
+  "name": "mail-otter",
+  "scope": "@mail-otter",
+  "features": {
+    // The SPA is embedded in the API worker (spa-shell) and also deployed to Pages behind the Pages proxy.
+    "web": { "pages": true, "spaShell": true, "pagesProject": "mail-otter-web" },
+    "d1": { "binding": "DB", "database": "mail-otter-db", "migrationsDir": "migrations" },
+    // The one namespace the worker owns: the OAuth2 access-token cache.
+    "kv": { "bindings": ["OAUTH2_TOKEN_CACHE"], "namespaceNames": { "OAUTH2_TOKEN_CACHE": "mail-otter-oauth2-token-cache" } },
+    "background": true,
+    "backupD1": true,
+    "durableObjects": ["CronTasksWorker", "OAuth2TokenRefreshWorker"],
+    "workflows": ["EmailProcessingWorkflow"],
+    "queues": ["mail-otter-email-events"],
+  },
+  "layers": [
+    { "name": "shared", "dir": "packages/shared", "mayImport": [] },
+    { "name": "backend-runtime", "dir": "packages/backend-runtime", "mayImport": ["shared"] },
+    { "name": "backend-data", "dir": "packages/backend-data", "mayImport": ["shared"] },
+    { "name": "provider-clients", "dir": "packages/provider-clients", "mayImport": ["shared"] },
+    {
+      "name": "backend-services",
+      "dir": "packages/backend-services",
+      "mayImport": ["shared", "backend-runtime", "backend-data", "provider-clients"],
+    },
+    {
+      "name": "background",
+      "dir": "apps/background",
+      "mayImport": ["shared", "backend-runtime", "backend-data", "provider-clients", "backend-services"],
+    },
+    {
+      "name": "api",
+      "dir": "apps/api",
+      "mayImport": ["shared", "backend-runtime", "backend-services", "background", "contracts"],
+      "typeOnly": ["backend-data"],
+      "http": true,
+    },
+    // The endpoints the SPA and the worker share: zod and @rexezuge/contracts only.
+    { "name": "contracts", "dir": "packages/contracts", "mayImport": [] },
+    { "name": "web", "dir": "apps/web", "mayImport": ["contracts"], "browser": true },
+  ],
+  "quality": {
+    // The repo's current floor, never lowered.
+    "coverage": { "lines": 89.5, "branches": 76.5, "functions": 90.5, "statements": 88.5 },
+  },
+}

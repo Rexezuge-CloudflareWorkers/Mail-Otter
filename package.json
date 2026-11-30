@@ -3,7 +3,7 @@
   "version": "3.0.0",
   "private": true,
   "scripts": {
-    "postinstall": "node scripts/ensure-spa-shell-stub.mjs && pnpm run typegen",
+    "postinstall": "rexezuge spa-shell ensure && pnpm run typegen",
     "build": "pnpm -r build",
     "checks": "pnpm run checks:fast && pnpm run test:coverage && pnpm run test:integration && pnpm run test:web",
     "checks:fast": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:god-files && pnpm run validate:migrations && pnpm run validate:locales && pnpm run verify:spa-shell && pnpm run verify:kit-css",
@@ -12,10 +12,10 @@
     "prettier": "prettier --write .",
     "typecheck": "pnpm -r typecheck && pnpm run typecheck:scripts",
     "typecheck:scripts": "tsc -p scripts/tsconfig.json --noEmit",
-    "validate:locales": "python3 apps/web/scripts/validate_locales.py",
-    "validate:migrations": "tsx scripts/migrations/verify-migrations.ts",
-    "migrations:lock": "tsx scripts/migrations/verify-migrations.ts --write",
-    "check:god-files": "node scripts/check-god-files.mjs",
+    "validate:locales": "rexezuge locales validate --base en --call-sites apps/web/src",
+    "validate:migrations": "rexezuge migrations verify",
+    "migrations:lock": "rexezuge migrations lock",
+    "check:god-files": "rexezuge god-files --fail-on-hard",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --config test/integration/vitest.config.mts",
@@ -26,8 +26,11 @@
     "lint": "node scripts/lint-workspaces.mjs",
     "lint:fix": "node scripts/lint-workspaces.mjs --fix",
     "verify:kit-css": "tsx scripts/build/verify-kit-css.ts",
-    "verify:spa-shell": "tsx scripts/build/verify-spa-shell.ts",
-    "typegen": "wrangler types --config ./apps/api/wrangler.template.jsonc --env-interface CloudflareEnv"
+    "verify:spa-shell": "rexezuge spa-shell verify",
+    "typegen": "wrangler types --config ./apps/api/wrangler.template.jsonc --env-interface CloudflareEnv",
+    "lint:check": "eslint --quiet .",
+    "prepare-config": "rexezuge prepare-wrangler",
+    "init-secrets": "rexezuge init-secrets"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.23.0",
@@ -65,5 +68,6 @@
     "wrangler": "4.166.0",
     "zod": "4.6.7"
   },
-  "packageManager": "pnpm@11.2.2"
+  "packageManager": "pnpm@11.2.2",
+  "prettier": "@rexezuge/tooling/prettier"
 }

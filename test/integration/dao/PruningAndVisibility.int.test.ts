@@ -92,9 +92,9 @@ describe('Pruning and processing visibility', () => {
     const freshRunId = await dao.startRun({ taskType: 'prune-probe', applicationId });
     await dao.succeedRun(freshRunId, { itemsProcessed: 1, itemsFailed: 0 });
 
-    const deleted = await dao.pruneOldRuns(now - 30 * 86_400, 10);
+    const deleted = await dao.deleteOlderThan(now - 30 * 86_400, 10);
     expect(deleted).toBeGreaterThanOrEqual(1);
-    expect(await dao.getById(oldRunId)).toBeUndefined();
+    expect(await dao.getById(oldRunId)).toBeNull();
     expect(await dao.getById(freshRunId)).toBeDefined();
   });
 
@@ -148,7 +148,7 @@ describe('Pruning and processing visibility', () => {
     const applicationId = await createApplicationViaApi('Prune Deliveries App');
     const create: Response = await SELF.fetch('http://localhost/user/application/integration', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({
         applicationId,
         integrationType: 'webhook',

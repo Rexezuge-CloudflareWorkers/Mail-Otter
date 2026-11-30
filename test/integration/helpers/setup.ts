@@ -83,7 +83,7 @@ export async function setupActionIntegrationTest(env: TestEnv, userEmail?: strin
 export async function createApplicationViaApi(displayName = 'Integration Test App'): Promise<string> {
   const response: Response = await SELF.fetch('http://localhost/user/application', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({
       displayName,
       providerId: 'google-gmail',

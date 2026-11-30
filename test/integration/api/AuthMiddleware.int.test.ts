@@ -10,7 +10,7 @@ describe('User authentication middleware', () => {
   it('returns the dev auth email when DEV_AUTH_EMAIL is set', async () => {
     const response: Response = await SELF.fetch('http://localhost/user/me', {
       method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     });
 
     expect(response.status).toBe(200);

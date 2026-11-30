@@ -216,16 +216,21 @@ describe('Request input schemas', () => {
     });
   });
 
-  it('finds schemas for provider webhook routes', () => {
-    const gmailRequest = new Request('https://mail.example.com/api/webhooks/gmail/11111111-1111-4111-8111-111111111111?token=secret', {
-      method: 'POST',
-    });
-    const outlookRequest = new Request('https://mail.example.com/api/webhooks/outlook/11111111-1111-4111-8111-111111111111', {
+  it('finds schemas for the public action routes', () => {
+    const confirm = new Request('https://mail.example.com/api/actions/11111111-1111-4111-8111-111111111111?token=t');
+    const execute = new Request('https://mail.example.com/api/actions/11111111-1111-4111-8111-111111111111/execute?token=t', {
       method: 'POST',
     });
 
-    expect(getRequestInputSchema(gmailRequest)).toBeDefined();
-    expect(getRequestInputSchema(outlookRequest)).toBeDefined();
+    expect(getRequestInputSchema(confirm)).toBeDefined();
+    expect(getRequestInputSchema(execute)).toBeDefined();
+  });
+
+  it('leaves the contract routes to their contracts: no registry entry shadows them', () => {
+    // `/user/me`, the OAuth2 callback and the provider webhooks validate through
+    // `@mail-otter/contracts`; a stale registry row for one would be a second, drifting copy.
+    const keys = Object.keys(RequestInputSchemas);
+    expect(keys.filter((key: string): boolean => /\/user\/me$|\/api\/oauth2\/|\/api\/webhooks\//.test(key))).toEqual([]);
   });
 
   it('finds schema for context document provider-link routes', () => {

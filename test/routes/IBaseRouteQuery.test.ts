@@ -93,10 +93,10 @@ describe('IBaseRoute query parameters', () => {
 
   it('rejects a repeated parameter containing an unknown value', async () => {
     const context = makeContext('/user/activity?types=action_created&types=not_a_type');
-    await route.handle(context as never);
-    // Validation failed, so the handler never ran.
+    // Validation failed: the route throws for the error boundary, and the handler never ran.
+    await expect(route.handle(context as never)).rejects.toThrow(/types/);
     expect(route.seen.types).toBeUndefined();
-    expect(context.json).toHaveBeenCalled();
+    expect(context.json).not.toHaveBeenCalled();
   });
 
   it('does not leak query state between requests', async () => {

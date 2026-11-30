@@ -182,48 +182,6 @@ const StopApplicationBodySchema = z.object({
   applicationId: UuidSchema,
 });
 
-const OAuth2CallbackQuerySchema = z
-  .object({
-    code: nonEmptyStringSchema('code', 4096).optional(),
-    state: nonEmptyStringSchema('state', 512).optional(),
-    error: nonEmptyStringSchema('error', 1024).optional(),
-  })
-  .refine((input): boolean => Boolean(input.error || (input.code && input.state)), 'OAuth2 callback requires code and state.');
-
-const GmailWebhookQuerySchema = z.object({
-  token: nonEmptyStringSchema('token', 256),
-});
-
-const OutlookWebhookQuerySchema = z.object({
-  validationToken: nonEmptyStringSchema('validationToken', 4096).optional(),
-});
-
-const GmailWebhookBodySchema = z.object({
-  message: z.object({
-    data: nonEmptyStringSchema('message.data', 8192),
-    messageId: nonEmptyStringSchema('message.messageId', 512).optional(),
-    publishTime: nonEmptyStringSchema('message.publishTime', 128).optional(),
-  }),
-  subscription: nonEmptyStringSchema('subscription', 1024).optional(),
-});
-
-const OutlookNotificationSchema = z.object({
-  subscriptionId: nonEmptyStringSchema('subscriptionId', 512),
-  clientState: nonEmptyStringSchema('clientState', 256).optional(),
-  changeType: nonEmptyStringSchema('changeType', 64).optional(),
-  lifecycleEvent: nonEmptyStringSchema('lifecycleEvent', 128).optional(),
-  resource: nonEmptyStringSchema('resource', 2048).optional(),
-  resourceData: z
-    .object({
-      id: nonEmptyStringSchema('resourceData.id', 1024).optional(),
-    })
-    .optional(),
-});
-
-const OutlookWebhookBodySchema = z.object({
-  value: z.array(OutlookNotificationSchema).optional(),
-});
-
 const ApplicationRulesQuerySchema = z.object({
   applicationId: UuidSchema,
 });
@@ -409,10 +367,6 @@ const RunTaskNowBodySchema = z.object({
 
 // ─── User / analytics / activity ───
 
-const UpdateCurrentUserBodySchema = z.object({
-  preferredLanguage: nonEmptyStringSchema('preferredLanguage', 32),
-});
-
 const ListAnalyticsQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(365).optional(),
   applicationId: UuidSchema.optional(),
@@ -442,18 +396,6 @@ const ListLabelsQuerySchema = z.object({
 
 const ContextAuditLogsQuerySchema = z.object({
   cursor: nonEmptyStringSchema('cursor', 64).optional(),
-});
-
-// ─── Webhooks ───
-
-const FastmailWebhookBodySchema = z.object({
-  emailId: nonEmptyStringSchema('emailId', 512),
-  type: nonEmptyStringSchema('type', 64).optional(),
-  message: nonEmptyStringSchema('message', 2048).optional(),
-});
-
-const FastmailWebhookQuerySchema = z.object({
-  token: nonEmptyStringSchema('token', 256),
 });
 
 const RequestInputSchemas: Record<string, RequestInputSchema> = {
@@ -490,8 +432,6 @@ const RequestInputSchemas: Record<string, RequestInputSchema> = {
   'PUT /user/application/digest': { body: UpdateDigestConfigBodySchema },
   'POST /user/application/digest/send': { body: SendDigestNowBodySchema },
   'POST /user/application/dismiss-error': { body: DismissApplicationErrorBodySchema },
-  'GET /user/me': {},
-  'PUT /user/me': { body: UpdateCurrentUserBodySchema },
   'GET /user/applications': {},
   'GET /user/analytics': { query: ListAnalyticsQuerySchema },
   'GET /user/activity': { query: ListActivityQuerySchema },
@@ -500,15 +440,8 @@ const RequestInputSchemas: Record<string, RequestInputSchema> = {
   'GET /user/processing/calendar-events': { query: ListCalendarEventsQuerySchema },
   'GET /user/processing/messages': { query: ListProcessedMessagesQuerySchema },
   'POST /user/processing/run-task': { body: RunTaskNowBodySchema },
-  'GET /api/oauth2/callback/:applicationId': { query: OAuth2CallbackQuerySchema },
   'GET /api/actions/:actionId': { query: EmailActionCallbackQuerySchema },
   'POST /api/actions/:actionId/execute': { query: EmailActionCallbackQuerySchema },
-  'POST /api/webhooks/fastmail/:applicationId': { query: FastmailWebhookQuerySchema, body: FastmailWebhookBodySchema },
-  'POST /api/webhooks/gmail/:applicationId': { query: GmailWebhookQuerySchema, body: GmailWebhookBodySchema },
-  'GET /api/webhooks/outlook/:applicationId': { query: OutlookWebhookQuerySchema },
-  'POST /api/webhooks/outlook/:applicationId': { query: OutlookWebhookQuerySchema, body: OutlookWebhookBodySchema },
-  'GET /api/webhooks/outlook/lifecycle/:applicationId': { query: OutlookWebhookQuerySchema },
-  'POST /api/webhooks/outlook/lifecycle/:applicationId': { query: OutlookWebhookQuerySchema, body: OutlookWebhookBodySchema },
 };
 
 export {
@@ -521,7 +454,6 @@ export {
   DeleteIntegrationBodySchema,
   DismissApplicationErrorBodySchema,
   DigestConfigQuerySchema,
-  FastmailWebhookBodySchema,
   ListActivityQuerySchema,
   ListAnalyticsQuerySchema,
   ListCalendarEventsQuerySchema,
@@ -534,7 +466,6 @@ export {
   SuggestApplicationRuleBodySchema,
   TestIntegrationBodySchema,
   UpdateApplicationRulesBodySchema,
-  UpdateCurrentUserBodySchema,
   UpdateDigestConfigBodySchema,
   UpdateIntegrationBodySchema,
 };

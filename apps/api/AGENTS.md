@@ -4,28 +4,35 @@ Scope: `apps/api/**`. Parent index: `../../AGENTS.md`.
 
 - `src/index.ts` — exports `fetch`/`scheduled`/`queue` via `MailOtterWorker` + `EmailEventsDispatcherWorker`; re-exports `CronTasksWorker`, `EmailProcessingWorkflow`, `OAuth2TokenRefreshWorker` for DO/Workflow bindings.
 - `src/types.d.ts` — `type Env = CloudflareEnv` global.
-- `src/workers/MailOtterWorker.ts` — Hono + Chanfana routes, D1 sessions (`x-d1-bookmark` header round-trip in `onRequest`), cron → `CronTasksWorker` DO.
-- `src/endpoints/` — file-routed endpoint classes (`api/`, `user/`, `IBaseRoute.ts`, `IUserRoute.ts`).
-- `src/endpoints/routeTable.ts` — **declarative list of every served route** (`userRoutes` / `publicApiRoutes` / `webhookRoutes`). `MailOtterWorker.registerRoutes` iterates it. Add new routes here, not via `openapi.get(...)`.
+- `src/workers/MailOtterWorker.ts` — `createApiApp` from `@rexezuge/http/hono` (the kit owns the stack order: request id and logger, security headers, hardening, D1 bookmarks, IP rate limits, Access auth, account rate limits, routes, error boundary); cron → `CronTasksWorker` DO through the kit's default `onScheduled`.
+- `src/routes/` — `userRoutes.ts` (`/user/me`) and `providerRoutes.ts` (the OAuth2 callback and every webhook) register `@mail-otter/contracts` with `registerContract`; `spaShell.ts` serves the embedded SPA. `src/middleware/userAuthentication.ts` is `accessAuth` with the repo's account resolution; `src/types/ApiContext.ts` carries the context types and `accountOf`.
+- `src/endpoints/` — the class routes not yet on contracts (`api/actions`, `user/`, `IBaseRoute.ts`, `IUserRoute.ts`); `docs/agents/contracts-todo.md` lists them.
+- `src/endpoints/routeTable.ts` — **declarative list of the class routes** (`userRoutes` / `publicApiRoutes`). `MailOtterWorker` iterates it. Add a route here, not via `app.get(...)`, until it is a contract.
 
 ## Request Validation
 
-`packages/shared/src/schema` holds a `METHOD /path/:param` → zod registry (`RequestInputSchemas`) applied by `IBaseRoute.handle` via `validateRequestInput`.
+`packages/shared/src/schema` holds a `METHOD /path/:param` → zod registry (`RequestInputSchemas`) applied by `IBaseRoute.handle` via `validateRequestInput`, for the class routes. A contract endpoint validates through its own zod schemas instead, and has no registry row.
 
 - **Validation fails closed.** A route with no registry entry is rejected with 400 naming the key, because a missing entry previously meant "no validation" and twenty of fifty-two routes were silently unvalidated.
 - `normalizePathname` in `schema/index.ts` maps concrete paths with parameters onto registry keys. A parameterized route missing from that list resolves to no schema and 400s.
 - `test/schema/RequestValidation.test.ts` asserts the route table, the registry, and `normalizePathname` all agree in both directions. Add a schema entry with any new route or that test fails.
-- Query params are validated but not returned; routes still read them with `IBaseRoute.getQueryParam`, which re-parses `request.raw.url`. A repeated param (`?types=a&types=b`) reaches schemas as an array; use `z.preprocess` to normalize a scalar-or-array field.
+- Query params are validated but not returned; routes still read them with `IBaseRoute.getQueryParam`, which reads the validated values. A repeated param (`?types=a&types=b`) reaches schemas as an array; use `z.preprocess` to normalize a scalar-or-array field.
 - `packages/shared/src/constants/ChatLimits.ts` bounds the chat payload. `history` is spliced into the Workers AI `messages` array, so its `role` is an enum and per-message length is capped.
 - Route handlers resolve services via `createRequestScope(env)` from `@mail-otter/backend-services/composition` (`scope.get(Tokens.X)`); never `new XService(env)` or import `@mail-otter/backend-data/dao` (enforced by `no-restricted-imports`; type-only DAO imports allowed). Processing (`/user/processing/*`), actions list (`GET /user/actions`, executions), chat (`POST /user/chat`), and digest config/send all resolve via scope (`Tokens.ProcessingService/ActionService/ChatService/DigestConfigService/DigestService`).
 - `GET /user/application/digest` reads `applicationId` from query params (validated by `DigestConfigQuerySchema`); `PUT` body by `UpdateDigestConfigBodySchema`.
-- `src/middleware/` — `index.ts`, `MiddlewareHandlers.ts` (Cloudflare Access auth), `HttpHardening.ts` (security headers + rate limiters). The auth middleware resolves the caller's account **once** and puts three values in the context: `AuthenticatedUserId` (the identity), `AuthenticatedUserEmailAddress` (the current address, for display), and `AuthenticatedUserAnchorEmail` (the frozen anchor, for stored `*_email` columns and the vector namespace).
-- `src/workers/MailOtterWorker.ts` — middleware registration order is load-bearing and documented inline: security headers first, then `/user/*` auth, then `/user/*` rate limit. A limiter installed before auth sees no identity and silently degrades to a per-IP bucket.
+- `src/middleware/userAuthentication.ts` resolves the caller's account **once** and puts three values in the context: `AuthenticatedUserId` (the identity), `AuthenticatedUserEmailAddress` (the current address, for display), and `AuthenticatedUserAnchorEmail` (the frozen anchor, for stored `*_email` columns and the vector namespace).
+- `createApiApp` fixes the middleware order. The account rate limit runs after Access auth on purpose: a limiter before it sees no identity and degrades to a per-IP bucket.
 - `src/generated/spa-shell.ts` — generated by web build; do not edit.
 
-## Response Hardening
+## Request And Response Hardening
 
-`HttpHardening.ts` wires `@rexezuge/http`'s `securityHeaders` and two `rateLimit` instances. All three are net-new — the worker previously shipped **no** security headers and emitted **no** 429.
+All of it is the kit's `createApiApp`, with every guard on.
+
+- **Origin guard on `/user/*`.** A mutation (POST/PUT/PATCH/DELETE) needs a same-origin `Origin` (or `Referer`); one with neither is rejected 403. There is no `allowMissingOrigin`. The old wildcard CORS preflight on `/user/*` is gone: the SPA is same-origin (the Pages proxy forwards the browser's own `Origin`), so nothing cross-origin needs approving. `apps/web/vite.config.ts` makes the dev proxy present the worker's origin.
+- **JSON-only mutations (415)** on `/user/*` and `/api/*`, a **1 MiB body ceiling (413)**, and a **method allow-list (405)**.
+- **Two narrow content-type excludes, both in `MailOtterWorker.ts` with their reasons:** `POST /api/actions/:id/execute` (the emailed confirmation button is a plain `<form method="post">`: urlencoded, and over HTTP/2 possibly without `Content-Length`; authenticated by a single-use signed token in the query, not a cookie) and `/api/webhooks/outlook/**` (Microsoft Graph's `validationToken` handshake is an empty POST declared `text/plain`). Neither exempts the body ceiling, and the notification body is still read as JSON only.
+- **D1 sessions.** `/user/*` resumes the caller's `x-d1-bookmark` and stamps the response. `/api/*` always opens a `first-primary` session in a `beforeAuth` hook: a public caller must not choose which replica a session reads, and no bookmark is stamped on a public response.
+- `no-store` on every `/user/*` and `/api/*` response (the kit default).
 
 | Surface                  | Key              | Guards against                    |
 | ------------------------ | ---------------- | --------------------------------- |
@@ -34,14 +41,14 @@ Scope: `apps/api/**`. Parent index: `../../AGENTS.md`.
 | `/api/oauth2/callback/*` | client address   | `state` and PKCE brute-force      |
 | `/api/webhooks/*`        | **not limited**  | —                                 |
 
-Webhooks are deliberately unlimited: providers batch and Outlook re-delivers, so any ceiling worth having would drop real mail. `securityHeaders`' `isSensitive` predicate is required rather than defaulted because both wrong answers are silent — `/user/` and `/api/actions/` get `no-store`; the docs page stays cacheable.
+The two public rules share one `public-callback` budget per address (30/min). Webhooks are deliberately unlimited: providers batch and Outlook re-delivers, so any ceiling worth having would drop real mail.
 
 ## Auth
 
-- `/user/*` — Cloudflare Access, via `@rexezuge/http`'s `authenticateAccess`. It verifies the `cf-access-jwt-assertion` header with `jose` against `{TEAM_DOMAIN}/cdn-cgi/access/certs` with audience `POLICY_AUD`, **collapses every JWT failure to one message** (forwarding the verifier's own text tells an unauthenticated caller which part of a forged token they got right), and falls back to the `ACCESS` binding when the JWT path fails. Its absence is a supported state: 401, never an open door. `AccessAuthError` extends `UnauthorizedError`, so a signed-out caller gets 401 rather than an unexpected 500.
+- `/user/*` — Cloudflare Access, via `@rexezuge/http/hono`'s `accessAuth`. It verifies the `cf-access-jwt-assertion` header against `{TEAM_DOMAIN}/cdn-cgi/access/certs` with audience `POLICY_AUD`, **collapses every JWT failure to one message** (forwarding the verifier's own text tells an unauthenticated caller which part of a forged token they got right), and falls back to the `ACCESS` binding when the JWT path fails. Its absence is a supported state: 401, never an open door. `email_verified` is always enforced, and a signed-out caller gets 401.
 - **`IUserRoute.getAuthenticatedUser(c)` is what routes pass to a service that authorizes.** It returns `{ id, email, anchorEmail }`, which is structurally a `UserScope`; every user-scoped DAO query keys on `id` with the anchor as the pre-0028 fallback. `getAuthenticatedUserEmailAddress(c)` is display-only — using it for an ownership check re-couples identity to the address, which is exactly what migration 0028 undid.
 - Changing a user's address is an **ops** operation, not a route: `scripts/change-email.ts` (claim → move → revoke; refuses a live address; never touches the anchor; `--dry-run` prints the plan). `UserIdentityService.setPrimaryEmail` is the service method behind it and has **no route**: Access authenticates the _old_ address only, so self-service needs a proof-of-control confirm step first.
-- `DEV_AUTH_EMAIL` (no default, local-only) sets `authenticateAccess`'s `bypassAllowed`, which authenticates every caller as that one address. It is **derived from the var**, so local development is unchanged, but the decision is now one named line in `MiddlewareHandlers` rather than a side effect inside the resolver — and the bypassed address is validated and lowercased, where the old `EmailValidationUtil` returned it verbatim and let a malformed value reach `upsertUser`.
+- `DEV_AUTH_EMAIL` (no default, local-only) sets `accessAuth`'s dev bypass, which authenticates every caller as that one address. It is **derived from the var**, so local development is unchanged, but the decision is now one named line in `userAuthentication.ts` rather than a side effect inside the resolver — and the bypassed address is validated and lowercased, where the old `EmailValidationUtil` returned it verbatim and let a malformed value reach `upsertUser`.
 - `/docs`, `/openapi.json` — Chanfana generated (`fromHono`).
 - `/api/oauth2/callback/:applicationId` — public; one-time state + PKCE.
 - `/api/actions/:actionId*` — public (email client links); encrypted + signed tokens.
@@ -49,10 +56,8 @@ Webhooks are deliberately unlimited: providers batch and Outlook re-delivers, so
 
 ## Routes
 
-Protected (`/user/*`, registered in `MailOtterWorker.registerUserRoutes`):
-`GET /user/me` · `PUT /user/me` · `GET /user/analytics` · `GET /user/applications` · `POST /user/application` · `PUT /user/application` · `DELETE /user/application` · `PUT /user/application/context` · `POST /user/application/dismiss-error` · `POST /user/application/context/delete-documents` · `GET /user/application/context/documents` · `GET /user/application/context/deletions` · `GET /user/application/context/document/:contextDocumentId/provider-link` · `GET /user/application/context/document/:contextDocumentId/logs` · `GET /user/application/rules` · `PUT /user/application/rules` · `POST /user/application/rules/suggest` · `GET /user/application/labels` · `GET /user/application/digest` · `PUT /user/application/digest` · `POST /user/application/digest/send` · `GET /user/application/integrations` · `POST /user/application/integration` · `PUT /user/application/integration` · `DELETE /user/application/integration` · `POST /user/application/integration/test` · `GET /user/application/integration/deliveries` · `GET /user/actions` · `GET /user/actions/:actionId/executions` · `POST /user/actions/:actionId/execute` · `POST /user/actions/:actionId/snooze` · `POST /user/actions/:actionId/schedule` · `GET /user/activity` · `POST /user/chat` · `GET /user/application/folders` · `PUT /user/application/watch-settings` · `POST /user/application/oauth2/authorize` · `POST /user/application/watch` · `POST /user/application/stop` · `GET /user/processing/task-runs` · `GET /user/processing/calendar-events` · `GET /user/processing/messages` · `POST /user/processing/run-task`
+On contracts (`@mail-otter/contracts`, registered in `src/routes/`): `GET|PUT /user/me` · `GET /api/oauth2/callback/:applicationId` · `POST /api/webhooks/gmail/:applicationId` · `POST /api/webhooks/fastmail/:applicationId` · `GET|POST /api/webhooks/outlook/:applicationId` · `GET|POST /api/webhooks/outlook/lifecycle/:applicationId`.
 
-Public (`/api/*`):
-`GET /api/oauth2/callback/:applicationId` · `GET /api/actions/:actionId` · `POST /api/actions/:actionId/execute` · `POST /api/webhooks/fastmail/:applicationId` · `POST /api/webhooks/gmail/:applicationId` · `GET|POST /api/webhooks/outlook/:applicationId` · `GET|POST /api/webhooks/outlook/lifecycle/:applicationId`
+Class routes (`src/endpoints/routeTable.ts`), protected (`/user/*`): see `docs/agents/contracts-todo.md` for the complete list, grouped as they will be converted. Public (`/api/*`): `GET /api/actions/:actionId` · `POST /api/actions/:actionId/execute`.
 
 Catch-all: only paths starting with `/user/` serve `SPA_HTML`; everything else returns 404 so `/api/*` is never intercepted. `/` redirects to `/user/`.

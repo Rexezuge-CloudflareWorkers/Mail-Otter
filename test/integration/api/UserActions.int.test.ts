@@ -130,7 +130,7 @@ describe('User actions API', () => {
 
       const snooze: Response = await SELF.fetch(`http://localhost/user/actions/${actionId}/snooze`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ snoozedUntil }),
       });
       expect(snooze.status).toBe(200);
@@ -151,13 +151,13 @@ describe('User actions API', () => {
       const future = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
       await SELF.fetch(`http://localhost/user/actions/${actionId}/snooze`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ snoozedUntil: future }),
       });
 
       const clear: Response = await SELF.fetch(`http://localhost/user/actions/${actionId}/snooze`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ snoozedUntil: null }),
       });
       expect(clear.status).toBe(200);
@@ -169,14 +169,14 @@ describe('User actions API', () => {
       const { actionId } = await seedTodoAction();
       const past: Response = await SELF.fetch(`http://localhost/user/actions/${actionId}/snooze`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ snoozedUntil: new Date(Date.now() - 3_600_000).toISOString() }),
       });
       expect(past.status).toBe(400);
 
       const missing: Response = await SELF.fetch('http://localhost/user/actions/00000000-0000-0000-0000-000000000000/snooze', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ snoozedUntil: new Date(Date.now() + 3_600_000).toISOString() }),
       });
       expect(missing.status).toBe(404);
@@ -190,7 +190,7 @@ describe('User actions API', () => {
 
       const response: Response = await SELF.fetch(`http://localhost/user/actions/${actionId}/schedule`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ scheduledFor }),
       });
       expect(response.status).toBe(200);
@@ -202,7 +202,7 @@ describe('User actions API', () => {
       const { actionId } = await seedTodoAction();
       const response: Response = await SELF.fetch(`http://localhost/user/actions/${actionId}/schedule`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ scheduledFor: new Date(Date.now() + 3_600_000).toISOString() }),
       });
       expect(response.status).toBe(400);
@@ -215,7 +215,7 @@ describe('User actions API', () => {
 
       const response: Response = await SELF.fetch(`http://localhost/user/actions/${actionId}/execute`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({}),
       });
       expect(response.status).toBe(200);
@@ -233,7 +233,7 @@ describe('User actions API', () => {
     it('returns 404 for an unknown action', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/actions/00000000-0000-0000-0000-000000000000/execute', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({}),
       });
       expect(response.status).toBe(404);

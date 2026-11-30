@@ -16,26 +16,11 @@ import type { RequestInputSchema } from './input';
 const normalizePathname = (pathname: string): string => {
   const path: string = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
 
-  if (/^\/api\/oauth2\/callback\/[^/]+$/.test(path)) {
-    return '/api/oauth2/callback/:applicationId';
-  }
   if (/^\/api\/actions\/[^/]+\/execute$/.test(path)) {
     return '/api/actions/:actionId/execute';
   }
   if (/^\/api\/actions\/[^/]+$/.test(path)) {
     return '/api/actions/:actionId';
-  }
-  if (/^\/api\/webhooks\/gmail\/[^/]+$/.test(path)) {
-    return '/api/webhooks/gmail/:applicationId';
-  }
-  if (/^\/api\/webhooks\/fastmail\/[^/]+$/.test(path)) {
-    return '/api/webhooks/fastmail/:applicationId';
-  }
-  if (/^\/api\/webhooks\/outlook\/lifecycle\/[^/]+$/.test(path)) {
-    return '/api/webhooks/outlook/lifecycle/:applicationId';
-  }
-  if (/^\/api\/webhooks\/outlook\/[^/]+$/.test(path)) {
-    return '/api/webhooks/outlook/:applicationId';
   }
   if (/^\/user\/application\/context\/document\/[^/]+\/provider-link$/.test(path)) {
     return '/user/application/context/document/:contextDocumentId/provider-link';

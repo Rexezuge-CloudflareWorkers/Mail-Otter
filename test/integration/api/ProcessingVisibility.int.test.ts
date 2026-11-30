@@ -34,7 +34,7 @@ describe('Processing visibility API', () => {
   it('rejects unsupported manual task types', async () => {
     const response: Response = await SELF.fetch('http://localhost/user/processing/run-task', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ taskType: 'nope', applicationId: '00000000-0000-0000-0000-000000000000' }),
     });
     expect([400, 404]).toContain(response.status);
@@ -43,7 +43,7 @@ describe('Processing visibility API', () => {
   it('requires chat query', async () => {
     const response: Response = await SELF.fetch('http://localhost/user/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ query: ' '.repeat(3) }),
     });
     expect(response.status).toBe(400);

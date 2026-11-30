@@ -17,7 +17,7 @@ describe('User account API', () => {
     it('persists the preferred language and reflects it on GET /user/me', async () => {
       const update: Response = await SELF.fetch('http://localhost/user/me', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ preferredLanguage: 'de' }),
       });
       expect(update.status).toBe(200);
@@ -34,7 +34,7 @@ describe('User account API', () => {
     it('returns 400 when preferredLanguage is missing', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/me', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({}),
       });
       expect(response.status).toBe(400);
@@ -43,7 +43,7 @@ describe('User account API', () => {
     it('returns 400 for an unsupported language', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/me', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ preferredLanguage: 'xx-invalid' }),
       });
       expect(response.status).toBe(400);

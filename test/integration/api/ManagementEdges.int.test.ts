@@ -45,7 +45,7 @@ describe('Management edges API', () => {
       const applicationId = await seedFastmailApp();
       const response: Response = await SELF.fetch(`http://localhost/api/webhooks/fastmail/${applicationId}?token=${FASTMAIL_TOKEN}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ emailId: 'fm-msg-1' }),
       });
       expect(response.status).toBe(200);
@@ -57,7 +57,7 @@ describe('Management edges API', () => {
       const applicationId = await seedFastmailApp();
       const response: Response = await SELF.fetch(`http://localhost/api/webhooks/fastmail/${applicationId}?token=wrong-token`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ emailId: 'fm-msg-1' }),
       });
       expect(response.status).toBe(400);
@@ -78,7 +78,7 @@ describe('Management edges API', () => {
     it('returns 404 for a foreign application', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application/digest/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId: NONEXISTENT_UUID }),
       });
       expect(response.status).toBe(404);
@@ -90,7 +90,7 @@ describe('Management edges API', () => {
       const applicationId = await createApplicationViaApi('Dismiss Error App');
       const response: Response = await SELF.fetch('http://localhost/user/application/dismiss-error', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId, errorType: 'processing' }),
       });
       expect(response.status).toBe(200);
@@ -101,7 +101,7 @@ describe('Management edges API', () => {
     it('returns 404 for a foreign application', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application/dismiss-error', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId: NONEXISTENT_UUID, errorType: 'processing' }),
       });
       expect(response.status).toBe(404);
@@ -113,7 +113,7 @@ describe('Management edges API', () => {
       const applicationId = await createApplicationViaApi('Watch Settings App');
       const response: Response = await SELF.fetch('http://localhost/user/application/watch-settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId, folderIds: ['INBOX'] }),
       });
       expect(response.status).toBe(200);
@@ -124,7 +124,7 @@ describe('Management edges API', () => {
     it('returns 404 for a foreign application', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application/watch-settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId: NONEXISTENT_UUID, folderIds: ['INBOX'] }),
       });
       expect(response.status).toBe(404);

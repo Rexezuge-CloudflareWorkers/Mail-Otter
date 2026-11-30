@@ -1,38 +1,44 @@
 import { OpenAPIRoute } from 'chanfana';
 import { Context } from 'hono';
-import type { ContentfulStatusCode, StatusCode } from 'hono/utils/http-status';
-import { BadRequestError, ServiceError } from '@rexezuge/errors';
-import { errorBody, toServiceError } from '@rexezuge/http';
+import type { StatusCode } from 'hono/utils/http-status';
+import { BadRequestError } from '@rexezuge/errors';
 import { validateRequestInput } from '@mail-otter/shared/schema';
-import { logError } from '@mail-otter/shared/utils';
 
+/**
+ * The base of the routes not yet on `@mail-otter/contracts`.
+ *
+ * TODO(contracts): each route that moves to a contract (see
+ * `docs/agents/contracts-todo.md`) leaves this base; when the last one is gone this
+ * file, `IUserRoute` and the `RequestInputSchemas` registry go with it. It is
+ * deliberately not a `FamilyRoute`: that base validates through the route's own
+ * chanfana `schema`, and these routes validate through the path-keyed registry.
+ *
+ * Failures are not caught here. They reach the app's error boundary, so the
+ * envelope, the 5xx masking and the log line are the kit's, not a second copy.
+ */
 abstract class IBaseRoute<TRequest extends IRequest, TResponse extends IResponse, TEnv extends IEnv> extends OpenAPIRoute {
   async handle(c: RouteContext<TEnv>) {
+    let body: unknown = {};
     try {
-      let body: unknown = {};
-      try {
-        body = await c.req.json();
-      } catch {
-        body = {};
-      }
-      const validationResult = await validateRequestInput(c.req.raw, body);
-      if (!validationResult.success) {
-        throw new BadRequestError(validationResult.error);
-      }
-      const validatedBody: unknown = validationResult.data;
-      const request: TRequest = { ...(validatedBody as TRequest), raw: c.req.raw };
-      // Serve query reads from the validated values rather than re-parsing the
-      // URL, so a handler can never observe a parameter the schema rejected or
-      // never declared.
-      VALIDATED_QUERY.set(request, validationResult.query ?? {});
-      try {
-        const response: TResponse | ExtendedResponse<TResponse> = await this.handleRequest(request, c.env as TEnv, c);
-        return this.toResponse(response, c);
-      } finally {
-        VALIDATED_QUERY.delete(request);
-      }
-    } catch (error: unknown) {
-      return this.toErrorResponse(error, c);
+      body = await c.req.json();
+    } catch {
+      body = {};
+    }
+    const validationResult = await validateRequestInput(c.req.raw, body);
+    if (!validationResult.success) {
+      throw new BadRequestError(validationResult.error);
+    }
+    const validatedBody: unknown = validationResult.data;
+    const request: TRequest = { ...(validatedBody as TRequest), raw: c.req.raw };
+    // Serve query reads from the validated values rather than re-parsing the
+    // URL, so a handler can never observe a parameter the schema rejected or
+    // never declared.
+    VALIDATED_QUERY.set(request, validationResult.query ?? {});
+    try {
+      const response: TResponse | ExtendedResponse<TResponse> = await this.handleRequest(request, c.env as TEnv, c);
+      return this.toResponse(response, c);
+    } finally {
+      VALIDATED_QUERY.delete(request);
     }
   }
 
@@ -113,21 +119,6 @@ abstract class IBaseRoute<TRequest extends IRequest, TResponse extends IResponse
   private static toQueryString(value: unknown): string | undefined {
     if (typeof value === 'string') return value;
     return typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint' ? String(value) : undefined;
-  }
-
-  protected toErrorResponse(error: unknown, c: RouteContext<TEnv>) {
-    // Typed service errors (including NotFoundError/DatabaseError and 5xx
-    // domain errors) map to their own status/type/message with the original
-    // cause preserved. Only untyped errors are masked as internal errors.
-    //
-    // The kit's `errorBody` applies the taxonomy's `expose` rule: a 5xx message
-    // is for operators and is replaced before it reaches a client. The previous
-    // hand-rolled mapper shipped the raw message, so a `DatabaseError` carrying
-    // `Failed to <context>: <d1 message>` put D1 internals on the wire.
-    const serviceError: ServiceError = toServiceError(error);
-    const level: 'warn' | 'error' = serviceError.status < 500 ? 'warn' : 'error';
-    logError(level, `Responding with ${serviceError.type}`, error);
-    return c.json(errorBody(serviceError), serviceError.status as ContentfulStatusCode);
   }
 }
 

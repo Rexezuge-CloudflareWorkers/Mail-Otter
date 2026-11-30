@@ -1,9 +1,8 @@
-import { EncryptedDAO, decryptSecret } from '@rexezuge/d1';
+import { EncryptedDAO, decryptSecret, decryptSecretSalted, encryptSecretSalted } from '@rexezuge/d1';
 import type { D1Queryable, EncryptedEnvelope } from '@rexezuge/d1';
 import { createMemoryD1 } from '@rexezuge/testing';
 import { describe, expect, it } from 'vitest';
 import { ApplicationIntegrationDAO, ConnectedApplicationDAO, OAuth2AccessTokenCacheDAO } from '@mail-otter/backend-data/dao';
-import { decryptDataWithSalt, encryptDataWithSalt } from '@mail-otter/backend-data/crypto';
 
 /**
  * Ciphertext already in D1 and KV must keep decrypting after the move to the kit's
@@ -110,21 +109,19 @@ describe('the DAOs that own an encrypted column read a legacy row unchanged', ()
   });
 });
 
-describe('the salted email-action envelope kept local', () => {
-  it('decrypts a value written by the previous encryptDataWithSalt', async () => {
+describe('the salted email-action envelope (kit encryptSecretSalted)', () => {
+  const INFO = 'mail-otter-email-action-v1';
+
+  it('decrypts a value written by the previous local encryptDataWithSalt', async () => {
     const { encrypted, iv, salt, plain } = LEGACY.salted;
-    await expect(decryptDataWithSalt(encrypted, iv, salt, LEGACY.key)).resolves.toBe(plain);
+    await expect(decryptSecretSalted({ ciphertext: encrypted, iv, salt }, LEGACY.key, { info: INFO })).resolves.toBe(plain);
   });
 
-  it('writes the same bytes the previous implementation wrote for a fixed salt and IV', async () => {
-    const { encrypted, iv, salt, plain } = LEGACY.salted;
-    await expect(encryptDataWithSalt(plain, LEGACY.key, salt, iv)).resolves.toEqual({ encrypted, iv, salt });
-  });
-
-  it('round-trips under its own HKDF info string and fails closed under another key', async () => {
-    const sealed = await encryptDataWithSalt('payload', LEGACY.key);
-    await expect(decryptDataWithSalt(sealed.encrypted, sealed.iv, sealed.salt, LEGACY.key)).resolves.toBe('payload');
+  it('round-trips under the same info string and fails closed under another key or info', async () => {
+    const sealed = await encryptSecretSalted('payload', LEGACY.key, { info: INFO });
+    await expect(decryptSecretSalted(sealed, LEGACY.key, { info: INFO })).resolves.toBe('payload');
     const other = btoa(String.fromCodePoint(...new Uint8Array(32).fill(9)));
-    await expect(decryptDataWithSalt(sealed.encrypted, sealed.iv, sealed.salt, other)).rejects.toThrow();
+    await expect(decryptSecretSalted(sealed, other, { info: INFO })).rejects.toThrow();
+    await expect(decryptSecretSalted(sealed, LEGACY.key, { info: 'other-purpose-v1' })).rejects.toThrow();
   });
 });

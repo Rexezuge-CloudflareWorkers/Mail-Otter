@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@mail-otter/backend-data/crypto', () => ({
-  encryptDataWithSalt: vi.fn(async () => ({ encrypted: 'e', iv: 'i', salt: 's' })),
-  decryptDataWithSalt: vi.fn(async () => JSON.stringify({ title: 't', description: 'd' })),
+vi.mock('@rexezuge/d1', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@rexezuge/d1')>()),
+  encryptSecretSalted: vi.fn(async () => ({ ciphertext: 'e', iv: 'i', salt: 's' })),
+  decryptSecretSalted: vi.fn(async () => JSON.stringify({ title: 't', description: 'd' })),
 }));
 
 vi.mock('@mail-otter/shared/utils', () => ({

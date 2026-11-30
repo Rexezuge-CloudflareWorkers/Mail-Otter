@@ -8,8 +8,6 @@
     ".": "./src/index.ts",
     "./constants": "./src/constants/index.ts",
     "./constants/*": "./src/constants/*.ts",
-    "./crypto": "./src/crypto/index.ts",
-    "./crypto/*": "./src/crypto/*.ts",
     "./dao": "./src/dao/index.ts",
     "./dao/*": "./src/dao/*.ts",
     "./utils": "./src/utils/index.ts",

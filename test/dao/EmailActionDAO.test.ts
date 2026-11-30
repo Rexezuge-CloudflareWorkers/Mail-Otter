@@ -2,17 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockNow = 1_778_200_000;
 const mockUUID = 'exec-uuid-1';
-const mockEncryptedPayload = { encrypted: 'payload-enc', iv: 'payload-iv', salt: 'payload-salt' };
-const mockEncryptedResult = { encrypted: 'result-enc', iv: 'result-iv', salt: 'result-salt' };
+const mockEncryptedPayload = { ciphertext: 'payload-enc', iv: 'payload-iv', salt: 'payload-salt' };
+const mockEncryptedResult = { ciphertext: 'result-enc', iv: 'result-iv', salt: 'result-salt' };
 const mockDecryptedPayload = JSON.stringify({ title: 'Test Action', description: 'Desc' });
 const mockDecryptedResult = JSON.stringify({ status: 'ok' });
 
-vi.mock('@mail-otter/backend-data/crypto', () => ({
-  encryptDataWithSalt: vi.fn((data: string) => {
+vi.mock('@rexezuge/d1', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@rexezuge/d1')>()),
+  encryptSecretSalted: vi.fn((data: string) => {
     return data.includes('title') ? Promise.resolve(mockEncryptedPayload) : Promise.resolve(mockEncryptedResult);
   }),
-  decryptDataWithSalt: vi.fn((enc: string) => {
-    return enc === mockEncryptedPayload.encrypted ? Promise.resolve(mockDecryptedPayload) : Promise.resolve(mockDecryptedResult);
+  decryptSecretSalted: vi.fn((envelope: { ciphertext: string }) => {
+    return envelope.ciphertext === mockEncryptedPayload.ciphertext
+      ? Promise.resolve(mockDecryptedPayload)
+      : Promise.resolve(mockDecryptedResult);
   }),
 }));
 
@@ -38,7 +41,7 @@ function createActionRow(overrides?: Partial<EmailActionInternal>): EmailActionI
     status: 'pending',
     risk_level: 'low',
     token_hash: 'hash-1',
-    encrypted_payload: mockEncryptedPayload.encrypted,
+    encrypted_payload: mockEncryptedPayload.ciphertext,
     payload_iv: mockEncryptedPayload.iv,
     payload_salt: mockEncryptedPayload.salt,
     encrypted_result: null,

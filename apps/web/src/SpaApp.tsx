@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NoticeBar, useCurrentUser, useSpaLanguage } from '@rexezuge/web';
+import { LocalizedCurrentUserGate } from '@rexezuge/web/i18n';
 import type { ActiveView, CurrentUser } from './types';
 import { Header } from './components/layout/Header';
 import { SpaViewRouter } from './components/layout/SpaViewRouter';
-import { SessionGate } from './components/layout/SessionGate';
 import { ConfirmDeleteModal } from './components/modals/ConfirmDeleteModal';
 import { AuditLogsModal } from './components/modals/AuditLogsModal';
 import { IntegrationDeliveryLogsModal } from './components/modals/IntegrationDeliveryLogsModal';
@@ -169,10 +169,6 @@ export default function SpaApp() {
 
   const mailboxCallbacksValue = useMailboxCallbacksValue(mailboxes, contextAudit, isBusy, setActiveView);
 
-  if (!user) {
-    return <SessionGate loading={session.loading} error={session.error} onRetry={session.reload} />;
-  }
-
   const router = (
     <SpaViewRouter
       activeView={activeView}
@@ -188,60 +184,69 @@ export default function SpaApp() {
     />
   );
 
+  // The kit's gate owns the pre-user states: loading, sign-in on 401/403 only, a retry screen (calling `reload`) for
+  // any other failure. Its labels are the kit's, so the app keeps no locale keys for it.
   return (
-    <NoticeContext.Provider value={{ showNotice }}>
-      <UserContext.Provider value={user}>
-        <div className="min-h-screen bg-[var(--color-surface-base)] text-[var(--color-text-primary)]">
-          <Header
-            activeView={activeView}
-            onViewChange={setActiveView}
-            userEmail={user.email}
-            aiUsage={user.aiUsage}
-            language={languageStatus === 'error' ? 'unknown' : language}
-            onLanguageChange={handleLanguageChange}
-            languageDisabled={languagePending || languageStatus !== 'ready'}
-          />
+    <LocalizedCurrentUserGate state={session}>
+      {(sessionUser) => {
+        const shellUser = user ?? sessionUser;
+        return (
+          <NoticeContext.Provider value={{ showNotice }}>
+            <UserContext.Provider value={shellUser}>
+              <div className="min-h-screen bg-[var(--color-surface-base)] text-[var(--color-text-primary)]">
+                <Header
+                  activeView={activeView}
+                  onViewChange={setActiveView}
+                  userEmail={shellUser.email}
+                  aiUsage={shellUser.aiUsage}
+                  language={languageStatus === 'error' ? 'unknown' : language}
+                  onLanguageChange={handleLanguageChange}
+                  languageDisabled={languagePending || languageStatus !== 'ready'}
+                />
 
-          {notice && <NoticeBar notice={notice} statusLabels={NOTICE_STATUS_LABELS} />}
+                {notice && <NoticeBar notice={notice} statusLabels={NOTICE_STATUS_LABELS} />}
 
-          {activeView === 'mailboxes' ? (
-            <MailboxCallbacksContext.Provider value={mailboxCallbacksValue}>{router}</MailboxCallbacksContext.Provider>
-          ) : (
-            router
-          )}
+                {activeView === 'mailboxes' ? (
+                  <MailboxCallbacksContext.Provider value={mailboxCallbacksValue}>{router}</MailboxCallbacksContext.Provider>
+                ) : (
+                  router
+                )}
 
-          {mailboxes.confirmDelete && typeof document !== 'undefined' && (
-            <ConfirmDeleteModal
-              displayName={mailboxes.confirmDelete.displayName}
-              onConfirm={() => {
-                const { applicationId } = mailboxes.confirmDelete!;
-                mailboxes.setConfirmDelete(null);
-                void mailboxes.deleteApplication(applicationId);
-              }}
-              onCancel={() => mailboxes.setConfirmDelete(null)}
-            />
-          )}
+                {mailboxes.confirmDelete && typeof document !== 'undefined' && (
+                  <ConfirmDeleteModal
+                    displayName={mailboxes.confirmDelete.displayName}
+                    onConfirm={() => {
+                      const { applicationId } = mailboxes.confirmDelete!;
+                      mailboxes.setConfirmDelete(null);
+                      void mailboxes.deleteApplication(applicationId);
+                    }}
+                    onCancel={() => mailboxes.setConfirmDelete(null)}
+                  />
+                )}
 
-          {auditLogs.auditLogDocumentId && typeof document !== 'undefined' && (
-            <AuditLogsModal
-              logs={auditLogs.auditLogs}
-              cursor={auditLogs.auditLogsCursor}
-              loading={auditLogs.loadingAuditLogs}
-              onClose={auditLogs.closeAuditLogs}
-              onLoadMore={auditLogs.loadMoreAuditLogs}
-              onRefresh={auditLogs.refreshAuditLogs}
-            />
-          )}
+                {auditLogs.auditLogDocumentId && typeof document !== 'undefined' && (
+                  <AuditLogsModal
+                    logs={auditLogs.auditLogs}
+                    cursor={auditLogs.auditLogsCursor}
+                    loading={auditLogs.loadingAuditLogs}
+                    onClose={auditLogs.closeAuditLogs}
+                    onLoadMore={auditLogs.loadMoreAuditLogs}
+                    onRefresh={auditLogs.refreshAuditLogs}
+                  />
+                )}
 
-          {mailboxes.openDeliveryLogsIntegrationId && typeof document !== 'undefined' && (
-            <IntegrationDeliveryLogsModal
-              logs={mailboxes.deliveryLogsByIntegrationId[mailboxes.openDeliveryLogsIntegrationId] ?? []}
-              loading={mailboxes.loadingDeliveryLogs}
-              onClose={mailboxes.closeDeliveryLogs}
-            />
-          )}
-        </div>
-      </UserContext.Provider>
-    </NoticeContext.Provider>
+                {mailboxes.openDeliveryLogsIntegrationId && typeof document !== 'undefined' && (
+                  <IntegrationDeliveryLogsModal
+                    logs={mailboxes.deliveryLogsByIntegrationId[mailboxes.openDeliveryLogsIntegrationId] ?? []}
+                    loading={mailboxes.loadingDeliveryLogs}
+                    onClose={mailboxes.closeDeliveryLogs}
+                  />
+                )}
+              </div>
+            </UserContext.Provider>
+          </NoticeContext.Provider>
+        );
+      }}
+    </LocalizedCurrentUserGate>
   );
 }

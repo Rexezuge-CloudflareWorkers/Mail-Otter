@@ -3,20 +3,19 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCurrentUser } from '@rexezuge/web';
+import { LocalizedCurrentUserGate } from '@rexezuge/web/i18n';
 import '@/i18n';
 import { currentUserClient } from '@/services/userService';
 import type { CurrentUser } from '@/types';
-import { SessionGate } from './SessionGate';
 
 /**
- * The shell's pre-user states, driven through the kit's `useCurrentUser` and
- * the real `/user/me` client, so the status that reaches the gate is the one
- * the API worker would send.
+ * The shell's pre-user states: the kit's `LocalizedCurrentUserGate` over `useCurrentUser` and the real `/user/me`
+ * client (as `SpaApp` wires it), so the status that reaches the gate is the one the API worker would send. The gate
+ * replaced a local `SessionGate` with the same decision table and the same English labels.
  */
 function Harness() {
   const session = useCurrentUser<CurrentUser>(currentUserClient);
-  if (session.user) return <p>Signed In</p>;
-  return <SessionGate loading={session.loading} error={session.error} onRetry={session.reload} />;
+  return <LocalizedCurrentUserGate state={session}>{() => <p>Signed In</p>}</LocalizedCurrentUserGate>;
 }
 
 let container: HTMLDivElement;
@@ -54,7 +53,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('SessionGate', () => {
+describe('the shell session gate', () => {
   it.each([401, 403])('renders the sign-in prompt for %i', async (status) => {
     respondWith(status);
     const text = await renderHarness();

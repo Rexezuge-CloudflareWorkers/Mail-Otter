@@ -700,15 +700,6 @@
     "watchStartFailed": "Não foi possível iniciar o monitoramento.",
     "watchStopFailed": "Não foi possível interromper o monitoramento."
   },
-  "sessionError": {
-    "message": "Não conseguimos verificar sua sessão. Tente novamente.",
-    "title": "Não foi possível carregar sua conta"
-  },
-  "unauthorized": {
-    "action": "Autenticar com Cloudflare Zero Trust",
-    "message": "Você precisa se autenticar para acessar este aplicativo.",
-    "title": "Acesso necessário"
-  },
   "watch": {
     "folders": "Pastas monitoradas",
     "loadFolders": "Carregar pastas",

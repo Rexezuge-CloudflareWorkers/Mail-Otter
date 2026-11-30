@@ -8,7 +8,7 @@ Vite React SPA served at `/user`. Components under `src/components/`: `actions/`
 
 `Unauthorized`, `NoticeBar` and the timer behind `useNotice` are the kit's. What stays local is the URL seeding: `GET /api/oauth2/callback` redirects back with `?oauth2=connected|error`, so `hooks/useNotice.ts` reads that out of the query string and hands it to the kit's `useNotice` as `initial`.
 
-`useCurrentUser` is the kit's too, read through `currentUserClient` (`services/userService.ts`, the shared `apiClient` of `lib/api.ts`, so the D1 bookmark still rides along). `components/layout/SessionGate.tsx` maps its result: only a 401/403 renders `Unauthorized`; any other failure (5xx, network) renders a retryable error, never the sign-in prompt.
+`useCurrentUser` is the kit's too, read through `currentUserClient` (`services/userService.ts`, the shared `apiClient` of `lib/api.ts`, so the D1 bookmark still rides along). `SpaApp` hands its result to the kit's `LocalizedCurrentUserGate` (`@rexezuge/web/i18n`): only a 401/403 renders `Unauthorized`; any other failure (5xx, network) renders a retry screen that calls `reload`, never the sign-in prompt. The gate's labels are the kit's (all twelve locales), so the app has no locale keys for it; `CurrentUserGate.test.tsx` pins the table through the real `/user/me` client.
 
 Two consequences worth knowing:
 

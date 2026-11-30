@@ -700,15 +700,6 @@
     "watchStartFailed": "無法開始監控。",
     "watchStopFailed": "無法停止監控。"
   },
-  "sessionError": {
-    "message": "無法檢查您的工作階段，請重試。",
-    "title": "無法載入您的帳戶"
-  },
-  "unauthorized": {
-    "action": "使用 Cloudflare Zero Trust 驗證",
-    "message": "您必須完成身份驗證才能存取此應用程式。",
-    "title": "需要存取權限"
-  },
   "watch": {
     "folders": "監控的資料夾",
     "loadFolders": "載入資料夾",

@@ -700,15 +700,6 @@
     "watchStartFailed": "감시를 시작하지 못했어요.",
     "watchStopFailed": "감시를 중지하지 못했어요."
   },
-  "sessionError": {
-    "message": "세션을 확인할 수 없어요. 다시 시도해 주세요.",
-    "title": "계정을 불러올 수 없어요"
-  },
-  "unauthorized": {
-    "action": "Cloudflare Zero Trust로 인증하기",
-    "message": "이 애플리케이션에 액세스하려면 인증해야 합니다.",
-    "title": "액세스가 필요해요"
-  },
   "watch": {
     "folders": "감시 폴더",
     "loadFolders": "폴더 불러오기",

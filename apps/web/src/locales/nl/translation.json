@@ -700,15 +700,6 @@
     "watchStartFailed": "Kan bewaking niet starten.",
     "watchStopFailed": "Kan bewaking niet stoppen."
   },
-  "sessionError": {
-    "message": "We konden uw sessie niet controleren. Probeer het opnieuw.",
-    "title": "Kan uw account niet laden"
-  },
-  "unauthorized": {
-    "action": "Authenticeren met Cloudflare Zero Trust",
-    "message": "U moet zich verifiëren voor toegang tot deze toepassing.",
-    "title": "Toegang vereist"
-  },
   "watch": {
     "folders": "Bewaakte mappen",
     "loadFolders": "Mappen laden",

@@ -700,15 +700,6 @@
     "watchStartFailed": "无法开始监视。",
     "watchStopFailed": "无法停止监视。"
   },
-  "sessionError": {
-    "message": "无法检查您的会话，请重试。",
-    "title": "无法加载您的账户"
-  },
-  "unauthorized": {
-    "action": "使用 Cloudflare Zero Trust 验证",
-    "message": "您必须完成身份验证才能访问此应用。",
-    "title": "需要访问权限"
-  },
   "watch": {
     "folders": "监视的文件夹",
     "loadFolders": "加载文件夹",

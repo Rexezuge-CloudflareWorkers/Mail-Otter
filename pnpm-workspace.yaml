@@ -16,12 +16,15 @@ allowBuilds:
 minimumReleaseAge: 0
 
 catalog:
-  '@rexezuge/d1': 1.9.4
-  '@rexezuge/errors': 1.9.4
-  '@rexezuge/http': 1.9.4
-  '@rexezuge/i18n': 1.9.4
-  '@rexezuge/identity': 1.9.4
-  '@rexezuge/runtime': 1.9.4
-  '@rexezuge/shared': 1.9.4
-  '@rexezuge/tooling': 1.9.4
-  '@rexezuge/web': 1.9.4
+  '@rexezuge/cli': 1.17.0
+  '@rexezuge/contracts': 1.17.0
+  '@rexezuge/d1': 1.17.0
+  '@rexezuge/errors': 1.17.0
+  '@rexezuge/http': 1.17.0
+  '@rexezuge/i18n': 1.17.0
+  '@rexezuge/identity': 1.17.0
+  '@rexezuge/runtime': 1.17.0
+  '@rexezuge/shared': 1.17.0
+  '@rexezuge/testing': 1.17.0
+  '@rexezuge/tooling': 1.17.0
+  '@rexezuge/web': 1.17.0

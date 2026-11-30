@@ -11,6 +11,7 @@
     "@mail-otter/backend-runtime": "workspace:*",
     "@mail-otter/backend-services": "workspace:*",
     "@mail-otter/background": "workspace:*",
+    "@mail-otter/contracts": "workspace:*",
     "@mail-otter/shared": "workspace:*",
     "@rexezuge/d1": "catalog:",
     "@rexezuge/errors": "catalog:",

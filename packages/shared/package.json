@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@rexezuge/i18n": "catalog:",
+    "@rexezuge/runtime": "catalog:",
     "@rexezuge/shared": "catalog:",
     "zod": "4.6.7"
   },

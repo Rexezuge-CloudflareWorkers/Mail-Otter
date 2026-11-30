@@ -4,7 +4,6 @@ Repo tooling that is specific to Mail-Otter. Everything generic (deploy preparat
 
 | Path                        | Runs from                    | Purpose                                                                                                                                       |
 | --------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy/check-wrangler-coverage.ts` | `continuous-deployment.yml` (`pre-deploy`) | Fails a deploy whose materialized `wrangler.jsonc` lacks a binding, Durable Object class or var the committed template declares. `TODO(sdk)`: the kit's `prepare-wrangler` does not carry this check. |
 | `build/verify-kit-css.ts`   | `continuous-integration.yml` (extra gate) | After a build, fails when the SPA stylesheet has lost the kit's utilities (`kit-css-checks.ts` holds the list and the rule).              |
 | `change-email.ts`           | a human, as an ops operation | Moves an account's sign-in address without touching the frozen anchor. See `apps/api/AGENTS.md`.                                              |
 | `lint-workspaces.mjs`       | `pnpm run lint`              | ESLint once per workspace package plus `test/`, because a single `eslint .` OOMs on a small machine.                                          |
@@ -18,7 +17,7 @@ An entrypoint starts with `#!`, runs at top level and exports nothing; a module 
 
 ```bash
 pnpm exec rexezuge prepare-wrangler            # materialize wrangler.jsonc from the template (honors WRANGLER_JSONC / the patch variables)
-pnpm exec tsx scripts/deploy/check-wrangler-coverage.ts
+pnpm exec rexezuge prepare-wrangler --check    # only the template-coverage comparison, against the wrangler.jsonc on disk
 pnpm run validate:migrations                   # rexezuge migrations verify
 pnpm --filter @mail-otter/web build && pnpm run verify:kit-css
 ```

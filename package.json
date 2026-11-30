@@ -58,7 +58,6 @@
     "eslint-plugin-unicorn": "76.0.0",
     "globals": "17.14.0",
     "jsdom": "^31.0.1",
-    "jsonc-parser": "3.3.1",
     "prettier": "3.10.1",
     "tsx": "4.23.15",
     "typescript": "6.0.3",

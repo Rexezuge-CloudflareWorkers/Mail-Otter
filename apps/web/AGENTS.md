@@ -69,4 +69,4 @@ SPA UI strings live in `src/locales/<tag>/translation.json` (12 locales: `en`, `
 
 `src/lib/api.ts` is the kit's `createApiClient` (D1 bookmarks on by default; the store belongs to the client) plus `createContractClient(userContract)` for the endpoints already on `@mail-otter/contracts` (`/user/me`). `apiGet` / `apiPost` / `apiPut` / `apiDelete` are the same transport for the endpoints still hand-typed in `src/types.ts` (`docs/agents/contracts-todo.md`). A failed call rejects with a `ServiceError` carrying the server's `Exception` message and `status`.
 
-`vite dev` proxies `/api` and `/user` to the worker on `localhost:8787` and presents the worker's own `Origin`, which its CSRF guard requires on a mutation (`TODO(sdk)` in `vite.config.ts`).
+`vite dev` proxies `/api` and `/user` to the worker on `localhost:8787` and presents the worker's own `Origin`, which its CSRF guard requires on a mutation (`origin: true` on the `/user` proxy entry in `vite.config.ts`).

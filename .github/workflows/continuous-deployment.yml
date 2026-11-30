@@ -16,11 +16,6 @@ jobs:
     permissions:
       contents: read
     uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/worker-cd.yml@v1
-    with:
-      # A deploy-only guard, so it is not part of prepare-wrangler (which the backup workflow shares): a
-      # WRANGLER_JSONC that fell behind the template deploys a worker whose queue, workflow, Durable Objects,
-      # AI or Vectorize binding is missing, and Cloudflare injects none of them.
-      pre-deploy: pnpm exec tsx scripts/deploy/check-wrangler-coverage.ts
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

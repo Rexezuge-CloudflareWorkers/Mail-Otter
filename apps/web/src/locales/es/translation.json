@@ -700,11 +700,6 @@
     "watchStartFailed": "No se pudo iniciar la observación.",
     "watchStopFailed": "No se pudo detener la observación."
   },
-  "unauthorized": {
-    "action": "Autenticarse con Cloudflare Zero Trust",
-    "message": "Debe autenticarse para acceder a esta aplicación.",
-    "title": "Acceso requerido"
-  },
   "watch": {
     "folders": "Carpetas observadas",
     "loadFolders": "Cargar carpetas",

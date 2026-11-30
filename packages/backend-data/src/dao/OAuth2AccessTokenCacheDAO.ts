@@ -1,4 +1,4 @@
-import { decryptData, encryptData } from '../crypto';
+import { decryptSecret, encryptSecret } from '@rexezuge/d1';
 import { KV_MINIMUM_TIME_TO_LIVE_SECONDS, KV_NAMESPACE_OAUTH2_ACCESS_TOKEN_CACHE } from '../constants';
 import { TimestampUtil } from '@mail-otter/shared/utils';
 import { IKeyValueDAO } from './IKeyValueDAO';
@@ -35,7 +35,7 @@ class OAuth2AccessTokenCacheDAO extends IKeyValueDAO {
 
     return {
       applicationId,
-      accessToken: await decryptData(cached.encryptedAccessToken, cached.iv, this.masterKey),
+      accessToken: await decryptSecret({ ciphertext: cached.encryptedAccessToken, iv: cached.iv }, this.masterKey),
       expiresAt: cached.expiresAt,
     };
   }
@@ -44,9 +44,9 @@ class OAuth2AccessTokenCacheDAO extends IKeyValueDAO {
     const now: number = TimestampUtil.getCurrentUnixTimestampInSeconds();
     if (expiresAt <= now) return;
 
-    const encrypted = await encryptData(accessToken, this.masterKey);
+    const encrypted = await encryptSecret(accessToken, this.masterKey);
     const data: OAuth2CachedAccessTokenData = {
-      encryptedAccessToken: encrypted.encrypted,
+      encryptedAccessToken: encrypted.ciphertext,
       iv: encrypted.iv,
       expiresAt,
     };

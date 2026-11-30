@@ -132,8 +132,6 @@ vi.mock('@mail-otter/backend-data/dao', () => ({
   }),
 }));
 
-import { GetCurrentUserRoute } from '../../apps/api/src/endpoints/user/me/GET';
-import { UpdateCurrentUserRoute } from '../../apps/api/src/endpoints/user/me/PUT';
 import { ListEmailActionsRoute } from '../../apps/api/src/endpoints/user/actions/GET';
 import { ExecuteUserEmailActionRoute } from '../../apps/api/src/endpoints/user/actions/execute/POST';
 import { SnoozeEmailActionRoute } from '../../apps/api/src/endpoints/user/actions/snooze/POST';
@@ -201,37 +199,6 @@ describe('user routes', () => {
     mockGetPreferredLanguage.mockResolvedValue('en');
     mockGetConfig.mockResolvedValue({ enabled: true, sendTime: '08:00', sections: ['summary'] });
     mockTriggerTask.mockResolvedValue(undefined);
-  });
-
-  it('GET /user/me returns the current user summary', async () => {
-    const result = (await call(new GetCurrentUserRoute(), { raw: new Request('https://x/user/me') }, makeEnv(), makeCxt())) as {
-      email: string;
-    };
-    expect(mockGetCurrentUserSummary).toHaveBeenCalledWith('user@example.com');
-    expect(result.email).toBe('user@example.com');
-  });
-
-  it('PUT /user/me rejects missing preferredLanguage', async () => {
-    await expect(call(new UpdateCurrentUserRoute(), { raw: new Request('https://x/user/me') }, makeEnv(), makeCxt())).rejects.toThrow(
-      BadRequestError,
-    );
-  });
-
-  it('PUT /user/me rejects unsupported languages', async () => {
-    await expect(
-      call(new UpdateCurrentUserRoute(), { raw: new Request('https://x/user/me'), preferredLanguage: 'english' }, makeEnv(), makeCxt()),
-    ).rejects.toThrow(BadRequestError);
-  });
-
-  it('PUT /user/me updates and returns the summary', async () => {
-    const result = (await call(
-      new UpdateCurrentUserRoute(),
-      { raw: new Request('https://x/user/me'), preferredLanguage: 'de' },
-      makeEnv(),
-      makeCxt(),
-    )) as { preferredLanguage: string };
-    expect(mockUpdatePreferredLanguage).toHaveBeenCalledWith('user@example.com', 'de');
-    expect(result.preferredLanguage).toBe('de');
   });
 
   it('GET /user/actions forwards filters to ActionService', async () => {

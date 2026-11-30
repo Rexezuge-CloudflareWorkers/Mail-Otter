@@ -26,7 +26,7 @@ import type {
   ContextAuditLogSeverity,
 } from '@mail-otter/shared/constants';
 import { TimestampUtil, UUIDUtil } from '@mail-otter/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import { ContextAuditLogDAO } from './ContextAuditLogDAO';
 import { ContextDeletionRunDAO } from './ContextDeletionRunDAO';
 import { ApplicationContextDocumentQueries } from './ApplicationContextDocumentQueries';

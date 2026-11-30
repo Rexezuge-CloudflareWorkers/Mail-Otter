@@ -4,11 +4,11 @@ import { createD1SessionEnv } from '@mail-otter/backend-data/utils';
 import { ConfigurationManager } from '@mail-otter/backend-runtime/config';
 import { Tokens, createRequestScope } from '@mail-otter/backend-services/composition';
 import { ContextService } from '@mail-otter/backend-services/email';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv } from './IScheduledTask';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv } from './MailOtterScheduledTask';
 import { logTokenAdjacentError } from '@mail-otter/shared/utils';
 
-class ContextDocumentPruningTask extends IScheduledTask<ContextDocumentPruningTaskEnv> {
+class ContextDocumentPruningTask extends MailOtterScheduledTask<ContextDocumentPruningTaskEnv> {
   protected async handleScheduledTask(
     _event: ScheduledController,
     env: ContextDocumentPruningTaskEnv,
@@ -37,7 +37,7 @@ class ContextDocumentPruningTask extends IScheduledTask<ContextDocumentPruningTa
   }
 }
 
-interface ContextDocumentPruningTaskEnv extends IEnv {
+interface ContextDocumentPruningTaskEnv extends TaskEnv {
   DB: D1Database;
   EMAIL_CONTEXT_INDEX: Vectorize;
   MAX_CONTEXT_DOCUMENTS_PER_APPLICATION?: string;

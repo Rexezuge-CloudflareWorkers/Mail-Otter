@@ -700,11 +700,6 @@
     "watchStartFailed": "Impossibile avviare il monitoraggio.",
     "watchStopFailed": "Impossibile interrompere il monitoraggio."
   },
-  "unauthorized": {
-    "action": "Autenticati con Cloudflare Zero Trust",
-    "message": "Devi autenticarti per accedere a questa applicazione.",
-    "title": "Accesso richiesto"
-  },
   "watch": {
     "folders": "Cartelle monitorate",
     "loadFolders": "Carica cartelle",

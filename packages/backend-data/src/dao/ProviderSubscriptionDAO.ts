@@ -7,7 +7,7 @@ import { DatabaseError } from '@rexezuge/errors';
 import type { ProviderId } from '@mail-otter/shared/constants';
 import type { ProviderSubscription, ProviderSubscriptionInternal } from '@mail-otter/shared/model';
 import { TimestampUtil, UUIDUtil } from '@mail-otter/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 
 interface UpsertProviderSubscriptionInput {
   applicationId: string;

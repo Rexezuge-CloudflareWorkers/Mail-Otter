@@ -1,3 +1,4 @@
+import { createLogger } from '@rexezuge/runtime';
 import { ErrorSanitizationUtil } from '@rexezuge/shared';
 
 /**
@@ -18,11 +19,16 @@ import { ErrorSanitizationUtil } from '@rexezuge/shared';
  */
 
 /**
+The one sink: the kit's levelled logger. The messages are already redacted or static by the time they reach it.
+*/
+const logger = createLogger('errors', 'Rexezuge-CloudflareWorkers/Mail-Otter');
+
+/**
 Log an error with any credential-shaped substrings replaced.
 */
 const logError = (level: 'warn' | 'error', message: string, error?: unknown): void => {
   const sanitized: string = ErrorSanitizationUtil.sanitizeErrorForLogging(error ?? '');
-  console[level](`${message}${sanitized ? `: ${sanitized}` : ''}`);
+  logger[level](`${message}${sanitized ? `: ${sanitized}` : ''}`);
 };
 
 /**
@@ -43,7 +49,15 @@ const logTokenAdjacentError = (level: 'warn' | 'error', message: string, identif
     .filter(([, value]: [string, string]): boolean => Boolean(value))
     .map(([key, value]: [string, string]): string => `${key}=${value}`)
     .join(' ');
-  console[level](suffix ? `${message} (${suffix})` : message);
+  logger[level](suffix ? `${message} (${suffix})` : message);
 };
 
-export { logError, logTokenAdjacentError };
+/**
+ * Log a progress line from a path that handles credentials. Static text and counts only: like
+ * `logTokenAdjacentError`, it takes no caught value, so there is nothing for a token to ride in on.
+ */
+const logInfo = (message: string): void => {
+  logger.info(message);
+};
+
+export { logError, logInfo, logTokenAdjacentError };

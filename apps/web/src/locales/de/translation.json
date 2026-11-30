@@ -700,11 +700,6 @@
     "watchStartFailed": "Überwachung konnte nicht gestartet werden.",
     "watchStopFailed": "Überwachung konnte nicht gestoppt werden."
   },
-  "unauthorized": {
-    "action": "Mit Cloudflare Zero Trust anmelden",
-    "message": "Sie müssen sich authentifizieren, um auf diese Anwendung zuzugreifen.",
-    "title": "Zugriff erforderlich"
-  },
   "watch": {
     "folders": "Beobachtete Ordner",
     "loadFolders": "Ordner laden",

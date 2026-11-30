@@ -30,11 +30,11 @@ Mail-Otter is a Cloudflare Workers API + background cron/queue/workflow/Durable 
 
 ## Commands
 
-Plain `pnpm` is canonical (CI uses the `.github/actions/setup-env` composite: `pnpm/action-setup@v4` + `actions/setup-node@v4` Node 24 + `pnpm install`). No `source ~/.customrc`, no `volta run` prefix.
+Plain `pnpm` is canonical (CI is the SDK's reusable `worker-ci.yml`: Node 24 + `pnpm install`). No `source ~/.customrc`, no `volta run` prefix.
 
 ```bash
 pnpm install
-pnpm -r typecheck && pnpm run lint && node scripts/check-god-files.mjs && pnpm run test:coverage && pnpm run test:integration
+pnpm run typecheck && pnpm run lint && pnpm run check:god-files && pnpm run test:coverage && pnpm run test:integration
 pnpm run lint       # check-only lint of every workspace + test/ (CI gate)
 pnpm run lint:fix   # eslint --fix, same targets
 pnpm run format:check  # prettier --check (also enforced via lint)
@@ -45,7 +45,7 @@ pnpm exec wrangler dev --config ./apps/api/wrangler.template.jsonc
 pnpm exec wrangler deploy --config ./apps/api/wrangler.template.jsonc
 ```
 
-Notes: `wrangler.template.jsonc` is the config template — copy to `wrangler.jsonc` per deployer, no committed `wrangler.jsonc` (see `docs/agents/runtime/AGENTS.md`). God-file guard (`scripts/check-god-files.mjs`, soft 300 / hard 400 LOC) is warn-only in CI (`continue-on-error`).
+Notes: `wrangler.template.jsonc` is the config template — copy to `wrangler.jsonc` per deployer, no committed `wrangler.jsonc` (see `docs/agents/runtime/AGENTS.md`). God-file guard (`rexezuge god-files --fail-on-hard`, soft 300 / hard 400 LOC) fails CI; the seven files already over the limit are in `scripts/god-files.allowlist.json`, which shrinks and does not grow.
 
 Lint runs via `scripts/lint-workspaces.mjs`, which invokes ESLint once per workspace package plus `test/` and root configs. A single `eslint .` builds every tsconfig program at once and OOMs on small machines (~1 GB).
 
@@ -85,37 +85,32 @@ bindings).
 
 ## The Kit
 
-`@rexezuge/*` is the framework kernel, consumed at a single pinned version with
-`overrides` in `pnpm-workspace.yaml` forcing **one copy of every package**. That
-override is not tidiness: the kit versions in lockstep but a publish does not
-reach the registry atomically, so mid-window `@rexezuge/http@1.7.2` can depend on
-`@rexezuge/errors@1.7.1` while this repo asks for 1.7.2 — and two copies of a
-package that identifies its types with `instanceof` is a silent correctness bug,
-not a version warning. A `DatabaseError` thrown inside `@rexezuge/d1` stops being
-a `ServiceError` at this repo's boundary, every catch that narrows on the
-taxonomy falls through to a masked 500, and nothing in the failure names a
-package.
+`@rexezuge/*` is the framework kernel, consumed at one exact version through the `catalog:` in `pnpm-workspace.yaml` (every package, including `@rexezuge/cli`, `contracts` and `testing`). The kit versions in lockstep but a publish does not reach the registry atomically, so two copies of a package that identifies its types with `instanceof` is a silent correctness bug: a `DatabaseError` thrown inside `@rexezuge/d1` stops being a `ServiceError` at this repo's boundary, every catch that narrows on the taxonomy falls through to a masked 500, and nothing in the failure names a package. The catalog is what prevents it; bumping the kit is one edit there. `zod` is pinned once in the root `package.json` for the same reason: the kit's packages resolve their own zod beside the workspace's, and two copies of zod have two copies of its module state.
 
-Bumping the kit is one line in `pnpm-workspace.yaml`'s `overrides` plus the eight
-manifests.
+The family conventions this repo follows are the SDK's: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); CI/CD are thin callers of the SDK's reusable workflows, and `pnpm exec rexezuge doctor` scores the repo against the conventions and must stay at 100. The repo-specific parts of the pipelines are caller inputs: the kit-CSS check and locale call-site check (`continuous-integration.yml`). `// TODO(sdk): …` marks a workaround for an SDK gap.
 
-| Package              | Replaces / provides                                                                                            |
-| -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `@rexezuge/errors`   | the error taxonomy; `toErrorResponse` masks 5xx messages and `toServiceError` is the catch-boundary idiom      |
-| `@rexezuge/shared`   | `TimestampUtil`, `LocaleUtil`, `TimeZoneUtil`, `Cursor`, `Result`, `BaseDAO` cursor helpers                    |
-| `@rexezuge/d1`       | `BaseDAO`, sql-first (`run/first/all(sql, [args])`), `isMissingSchemaError`, cursor codec                      |
-| `@rexezuge/runtime`  | worker bases (`AbstractEntrypointWorker`/`WorkflowWorker`/`QueueWorker`/`DurableObjectWorker`), DI `Container` |
-| `@rexezuge/identity` | `UserEmailDAO`, `accountLookup`, `UserIdentityService`, `UserDAO`'s username handle                            |
-| `@rexezuge/http`     | `errorBody`/`toServiceError`, `accessAuth`, `securityHeaders`, `rateLimit`                                     |
-| `@rexezuge/tooling`  | `eslint.config.mjs`, `vitest.config.mts`, `vitest.web.config.mts`, the Vite SPA-shell plugin                   |
-| `@rexezuge/web`      | SPA `Unauthorized`, `NoticeBar`, `useNotice`                                                                   |
+| Package               | Replaces / provides                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@rexezuge/errors`    | the error taxonomy                                                                                                                                |
+| `@rexezuge/shared`    | `TimestampUtil`, `LocaleUtil`, `TimeZoneUtil`, `CursorCodec`, `Result`                                                                            |
+| `@rexezuge/d1`        | `BaseDAO`, `EncryptedDAO` (`seal`/`open`), `BackgroundTaskRunDAO`, the D1 bookmark primitives                                                     |
+| `@rexezuge/runtime`   | worker bases, `CronTasksDurableObject`, `AbstractScheduledTask` / `AbstractPruningTask` / `TaskRegistry`, `EmailEventsDispatcher`, `createLogger` |
+| `@rexezuge/identity`  | `UserEmailDAO`, `accountLookup`, `UserIdentityService`, `UserDAO`'s username handle                                                               |
+| `@rexezuge/http`      | `createApiApp` (the worker's whole middleware stack and error boundary), `accessAuth`, `registerContract`, the request guards                     |
+| `@rexezuge/contracts` | `defineEndpoint` / `defineContract`; `@mail-otter/contracts` is this repo's set                                                                   |
+| `@rexezuge/tooling`   | `eslint.config.mjs`, `vitest.config.mts`, `vitest.web.config.mts`, the Vite SPA-shell plugin, the tsconfig presets, the Pages proxy               |
+| `@rexezuge/web`       | SPA `Unauthorized`, `NoticeBar`, `useNotice`, `useCurrentUser`, `useSpaLanguage`, `createApiClient`, `createContractClient`, `createSpaI18n`      |
+| `@rexezuge/cli`       | `rexezuge doctor / sync / prepare-wrangler / init-secrets / migrations / spa-shell / god-files / locales`                                         |
+| `@rexezuge/testing`   | the `cloudflare:workers` mock, `createMemoryD1`, forged Access tokens                                                                             |
 
 **Not adopted, deliberately.** `preferred_language` stays: it is a user-facing
 setting wired through `PUT /user/me`, the SPA's language selector and
 `ChatService`, so dropping it to match the kit's `users` table would be a product
 regression. `UserDAO` is therefore a _subclass_ of the kit's rather than a
 re-export — the escape hatch the kit's own migration table describes.
-`IScheduledTask` also stays local; see `apps/background/AGENTS.md`.
+`MailOtterScheduledTask` is a thin subclass of the kit's `AbstractScheduledTask`; see `apps/background/AGENTS.md`.
+
+**Contracts are partly adopted.** `/user/me`, the OAuth2 callback and the provider webhooks are `@mail-otter/contracts`; the remaining class routes (`apps/api/src/endpoints/`, still on the registry-validated `IBaseRoute`) are listed in `docs/agents/contracts-todo.md` and move over one group at a time.
 
 `@rexezuge/*` must stay inside Vite's pipeline (`resolve.noExternal` in
 `vitest.config.mts`): the kit's worker bases `extend DurableObject` from

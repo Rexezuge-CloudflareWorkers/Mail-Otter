@@ -32,6 +32,8 @@ const config = defineWebViteConfig({
   plugins: [react(), tailwindcss()],
   proxy: {
     '/api': { target: 'http://localhost:8787', changeOrigin: true },
+    // Every call the SPA makes is under `/user`; without this entry the dev server never reached the worker.
+    '/user': { target: 'http://localhost:8787', changeOrigin: true, origin: true },
   },
   spaShell: {
     path: 'apps/api/src/generated/spa-shell.ts',

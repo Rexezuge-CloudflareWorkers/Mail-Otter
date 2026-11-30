@@ -5,7 +5,6 @@ import {
   EMAIL_ACTION_STATUS_PENDING,
   EMAIL_ACTION_STATUS_SUCCEEDED,
 } from '@mail-otter/shared/constants';
-import { decryptDataWithSalt, encryptDataWithSalt } from '../crypto';
 import { CursorCodec } from '@rexezuge/shared';
 import type {
   EmailAction,
@@ -20,10 +19,13 @@ import type { EmailActionRiskLevel, EmailActionStatus, EmailActionType, Provider
 import { TimestampUtil } from '@mail-otter/shared/utils';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
-import { EncryptedDAO } from './BaseDAO';
+import { EncryptedDAO, decryptSecretSalted, encryptSecretSalted } from '@rexezuge/d1';
 import { EmailActionQueries } from './EmailActionQueries';
 import type { EmailActionCounts, RecordEmailActionExecutionInput } from './EmailActionQueries';
 import type { D1Result } from '@rexezuge/d1';
+
+// Part of the stored format (HKDF domain separation); never change it.
+const EMAIL_ACTION_HKDF_INFO = 'mail-otter-email-action-v1';
 
 class EmailActionDAO extends EncryptedDAO {
   private queries(): EmailActionQueries {
@@ -32,7 +34,7 @@ class EmailActionDAO extends EncryptedDAO {
 
   public async create(input: CreateEmailActionInput): Promise<EmailAction> {
     const now: number = TimestampUtil.getCurrentUnixTimestampInSeconds();
-    const encryptedPayload = await encryptDataWithSalt(JSON.stringify(input.payload), this.masterKey);
+    const encryptedPayload = await encryptSecretSalted(JSON.stringify(input.payload), this.masterKey, { info: EMAIL_ACTION_HKDF_INFO });
     await this.run(
       ` INSERT INTO email_summary_actions (action_id, processed_message_id, application_id, user_email, user_id, provider_id, provider_message_id, provider_thread_id, action_type, status, risk_level, token_hash, encrypted_payload, payload_iv, payload_salt, encrypted_result, result_iv, result_salt, error_message, expires_at, executed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, NULL, ?, ?) `,
       [
@@ -48,7 +50,7 @@ class EmailActionDAO extends EncryptedDAO {
         EMAIL_ACTION_STATUS_PENDING,
         input.riskLevel,
         input.tokenHash,
-        encryptedPayload.encrypted,
+        encryptedPayload.ciphertext,
         encryptedPayload.iv,
         encryptedPayload.salt,
         input.expiresAt,
@@ -124,10 +126,10 @@ class EmailActionDAO extends EncryptedDAO {
 
   public async markSucceeded(actionId: string, result: EmailActionResult): Promise<void> {
     const now: number = TimestampUtil.getCurrentUnixTimestampInSeconds();
-    const encryptedResult = await encryptDataWithSalt(JSON.stringify(result), this.masterKey);
+    const encryptedResult = await encryptSecretSalted(JSON.stringify(result), this.masterKey, { info: EMAIL_ACTION_HKDF_INFO });
     await this.run(
       ` UPDATE email_summary_actions SET status = ?, encrypted_result = ?, result_iv = ?, result_salt = ?, error_message = NULL, executed_at = ?, updated_at = ? WHERE action_id = ? `,
-      [EMAIL_ACTION_STATUS_SUCCEEDED, encryptedResult.encrypted, encryptedResult.iv, encryptedResult.salt, now, now, actionId],
+      [EMAIL_ACTION_STATUS_SUCCEEDED, encryptedResult.ciphertext, encryptedResult.iv, encryptedResult.salt, now, now, actionId],
     );
   }
 
@@ -266,11 +268,17 @@ class EmailActionDAO extends EncryptedDAO {
 
   private async toAction(row: EmailActionInternal): Promise<EmailAction> {
     const payload = JSON.parse(
-      await decryptDataWithSalt(row.encrypted_payload, row.payload_iv, row.payload_salt, this.masterKey),
+      await decryptSecretSalted({ ciphertext: row.encrypted_payload, iv: row.payload_iv, salt: row.payload_salt }, this.masterKey, {
+        info: EMAIL_ACTION_HKDF_INFO,
+      }),
     ) as EmailActionPayload;
     const result: EmailActionResult | null =
       row.encrypted_result && row.result_iv && row.result_salt
-        ? (JSON.parse(await decryptDataWithSalt(row.encrypted_result, row.result_iv, row.result_salt, this.masterKey)) as EmailActionResult)
+        ? (JSON.parse(
+            await decryptSecretSalted({ ciphertext: row.encrypted_result, iv: row.result_iv, salt: row.result_salt }, this.masterKey, {
+              info: EMAIL_ACTION_HKDF_INFO,
+            }),
+          ) as EmailActionResult)
         : null;
     return {
       actionId: row.action_id,

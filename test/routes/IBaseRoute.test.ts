@@ -6,7 +6,7 @@ vi.mock('@mail-otter/shared/schema', () => ({
 
 import { IBaseRoute } from '../../apps/api/src/endpoints/IBaseRoute';
 import { validateRequestInput } from '@mail-otter/shared/schema';
-import { DatabaseError } from '@rexezuge/errors';
+import { BadRequestError, DatabaseError } from '@rexezuge/errors';
 
 describe('IBaseRoute', () => {
   class TestRoute extends IBaseRoute<{ raw: Request }, { message: string }, Record<string, unknown>> {
@@ -55,63 +55,39 @@ describe('IBaseRoute', () => {
     expect(c.json).toHaveBeenCalled();
   });
 
-  it('returns validation error when validation fails', async () => {
+  it('throws a BadRequestError when validation fails', async () => {
     (validateRequestInput as ReturnType<typeof vi.fn>).mockResolvedValue({
       success: false,
       error: 'Invalid input',
     });
 
     const c = makeC('/test');
-    await route.handle(c as never);
 
-    expect(c.json).toHaveBeenCalledWith({ Exception: { Type: 'BadRequest', Message: 'Invalid input' } }, 400);
+    // The route does not build an envelope: it throws, and the app's error boundary answers (see
+    // `test/api-worker.test.ts` for the wire shape).
+    await expect(route.handle(c as never)).rejects.toThrow(BadRequestError);
+    expect(c.json).not.toHaveBeenCalled();
   });
 
-  it('masks the message of a 5xx DatabaseError', async () => {
+  it('lets a service error reach the error boundary untouched, with its cause', async () => {
     (validateRequestInput as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true, data: {} });
-
-    vi.spyOn(route, 'handleRequest' as never).mockRejectedValue(new DatabaseError('Database error occurred'));
+    const failure = new DatabaseError('Database error occurred');
+    vi.spyOn(route, 'handleRequest' as never).mockRejectedValue(failure);
 
     const c = makeC('/test');
-    await route.handle(c as never);
 
-    // The taxonomy's `expose` rule: a 5xx message is for operators. This test
-    // previously asserted the opposite — that `Database error occurred` reached
-    // the client — which is the leak. A `DatabaseError` carries the failing D1
-    // context in its message, so shipping it verbatim put storage internals on
-    // the wire.
-    expect(c.json).toHaveBeenCalledWith(
-      {
-        Exception: {
-          Type: 'DatabaseError',
-          Message: 'The server encountered an internal error and was unable to complete your request.',
-        },
-      },
-      500,
-    );
+    // Masking a 5xx message is the boundary's job now (kit `mapError`), asserted end to end in
+    // `test/api-worker.test.ts`; this base must not swallow or rewrap the error on the way.
+    await expect(route.handle(c as never)).rejects.toBe(failure);
+    expect(c.json).not.toHaveBeenCalled();
   });
 
-  it('returns InternalError for unexpected errors', async () => {
+  it('lets an untyped error reach the error boundary untouched', async () => {
     (validateRequestInput as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true, data: {} });
+    const failure = new Error('Unexpected');
+    vi.spyOn(route, 'handleRequest' as never).mockRejectedValue(failure);
 
-    vi.spyOn(route, 'handleRequest' as never).mockRejectedValue(new Error('Unexpected'));
-
-    const c = makeC('/test');
-    await route.handle(c as never);
-
-    // `ServiceError.from` wraps an untyped throw as `InternalError`, rather than
-    // the old mapper substituting the `DefaultInternalServerError` *singleton*.
-    // The status and the masked message are unchanged; only the reported type
-    // differs, and it now names the wrap rather than the class it substitutes.
-    expect(c.json).toHaveBeenCalledWith(
-      {
-        Exception: {
-          Type: 'InternalError',
-          Message: 'The server encountered an internal error and was unable to complete your request.',
-        },
-      },
-      500,
-    );
+    await expect(route.handle(makeC('/test') as never)).rejects.toBe(failure);
   });
 
   it('handles ExtendedResponse with status code and headers', async () => {

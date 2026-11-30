@@ -392,7 +392,7 @@ function RuleForm({ initialRule, applicationId, onAdd, onCancel }: RuleFormProps
           <optgroup label={t('rules.postProcessing', 'Post-Processing (All Matches Execute)')}>
             <option value="apply_label">{t('rules.actionApplyLabelDesc', 'Apply Label — Add A Label Or Category')}</option>
             <option value="archive_message">{t('rules.actionArchiveDesc', 'Archive — Move To Archive')}</option>
-            <option value="mark_read">{t('rules.actionMarkReadDesc', 'Mark As Read')}</option>
+            <option value="mark_read">{t('rules.actionMarkReadDesc', 'Mark Read — Mark As Read')}</option>
             <option value="star_message">{t('rules.actionStarDesc', 'Star — Star Or Flag The Email')}</option>
           </optgroup>
         </select>

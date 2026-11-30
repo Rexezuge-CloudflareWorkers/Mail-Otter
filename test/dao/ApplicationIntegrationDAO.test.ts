@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockNow = 1_778_200_000;
 const mockUUID = 'integ-uuid-1';
-const mockEncrypted = { encrypted: 'enc-url', iv: 'url-iv' };
-
-vi.mock('@mail-otter/backend-data/crypto', () => ({
-  encryptData: vi.fn(() => Promise.resolve(mockEncrypted)),
-  decryptData: vi.fn(() => Promise.resolve('https://hooks.example.com/webhook/abcdefg')),
-}));
+/**
+A real 32-byte key, and the webhook URL sealed under it by the repo's previous `encryptData`: the DAO reads
+what is already in D1 rather than a stubbed cipher.
+*/
+const KEY = 'AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw=';
+const mockEncrypted = {
+  encrypted: '+C8SnQZ0Dlr/VFcEYgZ7eHmbRT75MHyZYm64zZX6KAxwW7Tg/tUh0DBrsE03IXwUV6tTlRnsmjKG',
+  iv: 'BRAbJjE8R1JdaHN+',
+};
 
 vi.mock('@mail-otter/shared/utils', () => ({
   TimestampUtil: { getCurrentUnixTimestampInSeconds: vi.fn(() => mockNow) },
@@ -62,7 +65,7 @@ describe('ApplicationIntegrationDAO', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     db = makeDb();
-    dao = new ApplicationIntegrationDAO(db, 'master-key');
+    dao = new ApplicationIntegrationDAO(db, KEY);
   });
 
   describe('create', () => {
@@ -75,7 +78,7 @@ describe('ApplicationIntegrationDAO', () => {
           bind: vi.fn(() => ({ first: firstFn, run: runFn, all: vi.fn().mockResolvedValue({ results: [] }) })),
         })),
       };
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const result = await dao.create('app-1', 'webhook', 'My Integration', WEBHOOK_URL);
 
@@ -95,7 +98,7 @@ describe('ApplicationIntegrationDAO', () => {
           bind: vi.fn(() => ({ first: firstFn })),
         })),
       };
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       await expect(dao.create('app-1', 'webhook', 'Extra', WEBHOOK_URL)).rejects.toThrow(BadRequestError);
     });
@@ -105,7 +108,7 @@ describe('ApplicationIntegrationDAO', () => {
     it('returns mapped integrations', async () => {
       const row = makeIntegrationRow();
       db = makeDb({ allResults: [row] });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const results = await dao.listByApplicationId('app-1');
       expect(results).toHaveLength(1);
@@ -123,7 +126,7 @@ describe('ApplicationIntegrationDAO', () => {
     it('returns only enabled integrations', async () => {
       const row = makeIntegrationRow({ enabled: 1 });
       db = makeDb({ allResults: [row] });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const results = await dao.listEnabled('app-1');
       expect(results).toHaveLength(1);
@@ -135,7 +138,7 @@ describe('ApplicationIntegrationDAO', () => {
     it('returns integration when found', async () => {
       const row = makeIntegrationRow();
       db = makeDb({ firstResult: row });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const result = await dao.getByIdForUser(mockUUID, 'user@example.com');
       expect(result?.integrationId).toBe(mockUUID);
@@ -150,7 +153,7 @@ describe('ApplicationIntegrationDAO', () => {
   describe('getApplicationIdForUser', () => {
     it('returns applicationId when found', async () => {
       db = makeDb({ firstResult: { application_id: 'app-1' } });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const result = await dao.getApplicationIdForUser(mockUUID, 'user@example.com');
       expect(result).toBe('app-1');
@@ -165,7 +168,7 @@ describe('ApplicationIntegrationDAO', () => {
   describe('getDecryptedWebhookUrl', () => {
     it('returns decrypted URL', async () => {
       db = makeDb({ firstResult: { encrypted_webhook_url: mockEncrypted.encrypted, webhook_url_iv: mockEncrypted.iv } });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const url = await dao.getDecryptedWebhookUrl(mockUUID);
       expect(url).toBe('https://hooks.example.com/webhook/abcdefg');
@@ -186,7 +189,7 @@ describe('ApplicationIntegrationDAO', () => {
           bind: vi.fn(() => ({ first: firstFn, run: runFn, all: vi.fn().mockResolvedValue({ results: [] }) })),
         })),
       };
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const result = await dao.update(mockUUID, { name: 'Updated Name' });
       expect(result.name).toBe('Updated Name');
@@ -201,7 +204,7 @@ describe('ApplicationIntegrationDAO', () => {
           bind: vi.fn(() => ({ first: firstFn, run: runFn, all: vi.fn().mockResolvedValue({ results: [] }) })),
         })),
       };
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const result = await dao.update(mockUUID, { enabled: false });
       expect(result.enabled).toBe(false);
@@ -216,7 +219,7 @@ describe('ApplicationIntegrationDAO', () => {
           bind: vi.fn(() => ({ first: firstFn, run: runFn, all: vi.fn().mockResolvedValue({ results: [] }) })),
         })),
       };
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       await dao.update(mockUUID, { webhookUrl: 'https://new-hook.example.com/abc' });
       expect(runFn).toHaveBeenCalled();
@@ -230,7 +233,7 @@ describe('ApplicationIntegrationDAO', () => {
           bind: vi.fn(() => ({ first: firstFn, run: runFn })),
         })),
       };
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       await expect(dao.update(mockUUID, { name: 'X' })).rejects.toThrow(NotFoundError);
     });
@@ -244,7 +247,7 @@ describe('ApplicationIntegrationDAO', () => {
           bind: vi.fn(() => ({ run: runFn })),
         })),
       };
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       await dao.deleteById(mockUUID);
       expect(runFn).toHaveBeenCalled();
@@ -254,7 +257,7 @@ describe('ApplicationIntegrationDAO', () => {
   describe('countByApplicationId', () => {
     it('returns count from database', async () => {
       db = makeDb({ firstResult: { cnt: 3 } });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const count = await dao.countByApplicationId('app-1');
       expect(count).toBe(3);
@@ -270,7 +273,7 @@ describe('ApplicationIntegrationDAO', () => {
     it('produces masked URL with ellipsis', async () => {
       const row = makeIntegrationRow({ webhook_url_prefix: 'https://hooks.example.com/abc' });
       db = makeDb({ allResults: [row] });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const results = await dao.listByApplicationId('app-1');
       expect(results[0].maskedWebhookUrl).toBe('https://hooks.example.com/abc...');
@@ -279,7 +282,7 @@ describe('ApplicationIntegrationDAO', () => {
     it('returns empty string for null webhook_url_prefix', async () => {
       const row = makeIntegrationRow({ webhook_url_prefix: null });
       db = makeDb({ allResults: [row] });
-      dao = new ApplicationIntegrationDAO(db, 'master-key');
+      dao = new ApplicationIntegrationDAO(db, KEY);
 
       const results = await dao.listByApplicationId('app-1');
       expect(results[0].maskedWebhookUrl).toBe('');

@@ -700,11 +700,6 @@
     "watchStartFailed": "Unable To Start Watch.",
     "watchStopFailed": "Unable To Stop Watch."
   },
-  "unauthorized": {
-    "action": "Authenticate with Cloudflare Zero Trust",
-    "message": "You Must Authenticate To Access This Application.",
-    "title": "Access Required"
-  },
   "watch": {
     "folders": "Watched Folders",
     "loadFolders": "Load Folders",

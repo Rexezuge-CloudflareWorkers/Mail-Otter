@@ -1,10 +1,9 @@
-import { encryptData, decryptData } from '../crypto';
 import { BadRequestError, NotFoundError } from '@rexezuge/errors';
 import type { OutboundIntegration, OutboundIntegrationInternal, OutboundIntegrationType } from '@mail-otter/shared/model';
 import { TimestampUtil, UUIDUtil } from '@mail-otter/shared/utils';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
-import { EncryptedDAO } from './BaseDAO';
+import { EncryptedDAO } from '@rexezuge/d1';
 
 const MAX_INTEGRATIONS_PER_APPLICATION = 5;
 const WEBHOOK_URL_PREFIX_LENGTH = 30;
@@ -22,18 +21,18 @@ class ApplicationIntegrationDAO extends EncryptedDAO {
     }
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const integrationId = UUIDUtil.getRandomUUID();
-    const encrypted = await encryptData(webhookUrl, this.masterKey);
+    const encrypted = await this.seal(webhookUrl);
     const webhookUrlPrefix = ApplicationIntegrationDAO.maskUrl(webhookUrl);
     await this.run(
       `INSERT INTO application_integrations (integration_id, application_id, integration_type, name, encrypted_webhook_url, webhook_url_iv, webhook_url_prefix, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-      [integrationId, applicationId, integrationType, name, encrypted.encrypted, encrypted.iv, webhookUrlPrefix, now, now],
+      [integrationId, applicationId, integrationType, name, encrypted.ciphertext, encrypted.iv, webhookUrlPrefix, now, now],
     );
     return this.toPublic({
       integration_id: integrationId,
       application_id: applicationId,
       integration_type: integrationType,
       name,
-      encrypted_webhook_url: encrypted.encrypted,
+      encrypted_webhook_url: encrypted.ciphertext,
       webhook_url_iv: encrypted.iv,
       webhook_url_prefix: webhookUrlPrefix,
       enabled: 1,
@@ -85,7 +84,7 @@ class ApplicationIntegrationDAO extends EncryptedDAO {
       [integrationId],
     );
     if (!row) throw new NotFoundError('Integration not found.');
-    return decryptData(row.encrypted_webhook_url, row.webhook_url_iv, this.masterKey);
+    return this.open({ ciphertext: row.encrypted_webhook_url, iv: row.webhook_url_iv });
   }
 
   public async update(
@@ -105,9 +104,9 @@ class ApplicationIntegrationDAO extends EncryptedDAO {
       bindings.push(patch.enabled ? 1 : 0);
     }
     if (patch.webhookUrl !== undefined) {
-      const encrypted = await encryptData(patch.webhookUrl, this.masterKey);
+      const encrypted = await this.seal(patch.webhookUrl);
       fields.push('encrypted_webhook_url = ?', 'webhook_url_iv = ?', 'webhook_url_prefix = ?');
-      bindings.push(encrypted.encrypted, encrypted.iv, ApplicationIntegrationDAO.maskUrl(patch.webhookUrl));
+      bindings.push(encrypted.ciphertext, encrypted.iv, ApplicationIntegrationDAO.maskUrl(patch.webhookUrl));
     }
 
     bindings.push(integrationId);

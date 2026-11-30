@@ -1,4 +1,4 @@
-export { assertSqlIdentifier, BaseDAO, deleteOlderThan, EncryptedDAO, findRowById } from './BaseDAO';
+export { assertSqlIdentifier, BaseDAO, EncryptedDAO } from '@rexezuge/d1';
 export { BackgroundTaskRunDAO } from './BackgroundTaskRunDAO';
 export type {
   BackgroundTaskRun,

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { NoticeBar, Unauthorized } from '@rexezuge/web';
-import type { ActiveView } from './types';
+import { useCallback, useEffect, useState } from 'react';
+import { NoticeBar, useCurrentUser, useSpaLanguage } from '@rexezuge/web';
+import { LocalizedCurrentUserGate } from '@rexezuge/web/i18n';
+import type { ActiveView, CurrentUser } from './types';
 import { Header } from './components/layout/Header';
 import { SpaViewRouter } from './components/layout/SpaViewRouter';
 import { ConfirmDeleteModal } from './components/modals/ConfirmDeleteModal';
@@ -11,7 +11,6 @@ import { NoticeContext } from './contexts/NoticeContext';
 import { UserContext } from './contexts/UserContext';
 import { MailboxCallbacksContext } from './contexts/MailboxCallbacksContext';
 import { useNotice } from './hooks/useNotice';
-import { useCurrentUser } from './hooks/useCurrentUser';
 import { useMailboxes } from './hooks/useMailboxes';
 import { useContextAudit } from './hooks/useContextAudit';
 import { useActions } from './hooks/useActions';
@@ -22,7 +21,8 @@ import { useActivity } from './hooks/useActivity';
 import { useChat } from './hooks/useChat';
 import { getUrlParam, useSyncedUrl } from './hooks/useSyncedUrl';
 import { useMailboxCallbacksValue } from './hooks/useMailboxCallbacksValue';
-import { useSpaLanguage } from './hooks/useSpaLanguage';
+import { spaI18n } from './i18n';
+import { currentUserClient, updatePreferredLanguage } from './services/userService';
 import type { ApplicationContextDocumentStatus, EmailActionStatus } from './types';
 
 // Read URL params synchronously before first render so useState initializers can use them
@@ -44,13 +44,43 @@ const initialLogDocId = getUrlParam('logDocId', '');
 const NOTICE_STATUS_LABELS = { success: 'Success', error: 'Error' } as const;
 
 export default function SpaApp() {
-  const { t } = useTranslation();
   const [activeView, setActiveView] = useState<ActiveView>(initialView);
   const [isBusy, setIsBusy] = useState(false);
 
   const { notice, showNotice } = useNotice();
-  const { user, setUser, authorized } = useCurrentUser();
-  const { language, languageStatus, languagePending, handleLanguageChange } = useSpaLanguage({ user, showNotice, setUser });
+  const session = useCurrentUser<CurrentUser>(currentUserClient);
+  // A language change returns the updated account; it replaces the loaded one
+  // rather than re-fetching, so the shell does not flash its loading state.
+  const [updatedUser, setUser] = useState<CurrentUser | null>(null);
+  const user = updatedUser ?? session.user;
+  const authorized = user !== null;
+  const {
+    language,
+    status: languageStatus,
+    pending: languagePending,
+    changeLanguage,
+  } = useSpaLanguage({
+    preferred: user?.preferredLanguage,
+    supported: spaI18n.supported,
+    storageKey: spaI18n.storageKey,
+    runtime: spaI18n,
+    persist: async (tag: string): Promise<void> => {
+      setUser(await updatePreferredLanguage(tag));
+    },
+  });
+
+  useEffect(() => {
+    if (languageStatus === 'error') showNotice('error', 'Unable To Load Language.');
+  }, [languageStatus, showNotice]);
+
+  const handleLanguageChange = useCallback(
+    (tag: string) => {
+      void changeLanguage(tag).then((saved) => {
+        if (!saved) showNotice('error', 'Unable To Save Language.');
+      });
+    },
+    [changeLanguage, showNotice],
+  );
   const auditLogs = useAuditLogs({ showNotice });
 
   const contextAudit = useContextAudit({ showNotice });
@@ -139,24 +169,6 @@ export default function SpaApp() {
 
   const mailboxCallbacksValue = useMailboxCallbacksValue(mailboxes, contextAudit, isBusy, setActiveView);
 
-  if (authorized === null) {
-    return (
-      <div className="min-h-screen bg-[var(--color-surface-base)] flex items-center justify-center">
-        <div className="h-10 w-10 rounded-full border-2 border-[var(--color-accent)] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
-
-  if (!authorized || !user) {
-    return (
-      <Unauthorized
-        title={t('unauthorized.title', 'Access Required')}
-        message={t('unauthorized.message', 'You Must Authenticate To Access This Application.')}
-        actionLabel={t('unauthorized.action', 'Authenticate with Cloudflare Zero Trust')}
-      />
-    );
-  }
-
   const router = (
     <SpaViewRouter
       activeView={activeView}
@@ -172,60 +184,69 @@ export default function SpaApp() {
     />
   );
 
+  // The kit's gate owns the pre-user states: loading, sign-in on 401/403 only, a retry screen (calling `reload`) for
+  // any other failure. Its labels are the kit's, so the app keeps no locale keys for it.
   return (
-    <NoticeContext.Provider value={{ showNotice }}>
-      <UserContext.Provider value={user}>
-        <div className="min-h-screen bg-[var(--color-surface-base)] text-[var(--color-text-primary)]">
-          <Header
-            activeView={activeView}
-            onViewChange={setActiveView}
-            userEmail={user.email}
-            aiUsage={user.aiUsage}
-            language={languageStatus === 'error' ? 'unknown' : language}
-            onLanguageChange={handleLanguageChange}
-            languageDisabled={languagePending || languageStatus !== 'ready'}
-          />
+    <LocalizedCurrentUserGate state={session}>
+      {(sessionUser) => {
+        const shellUser = user ?? sessionUser;
+        return (
+          <NoticeContext.Provider value={{ showNotice }}>
+            <UserContext.Provider value={shellUser}>
+              <div className="min-h-screen bg-[var(--color-surface-base)] text-[var(--color-text-primary)]">
+                <Header
+                  activeView={activeView}
+                  onViewChange={setActiveView}
+                  userEmail={shellUser.email}
+                  aiUsage={shellUser.aiUsage}
+                  language={languageStatus === 'error' ? 'unknown' : language}
+                  onLanguageChange={handleLanguageChange}
+                  languageDisabled={languagePending || languageStatus !== 'ready'}
+                />
 
-          {notice && <NoticeBar notice={notice} statusLabels={NOTICE_STATUS_LABELS} />}
+                {notice && <NoticeBar notice={notice} statusLabels={NOTICE_STATUS_LABELS} />}
 
-          {activeView === 'mailboxes' ? (
-            <MailboxCallbacksContext.Provider value={mailboxCallbacksValue}>{router}</MailboxCallbacksContext.Provider>
-          ) : (
-            router
-          )}
+                {activeView === 'mailboxes' ? (
+                  <MailboxCallbacksContext.Provider value={mailboxCallbacksValue}>{router}</MailboxCallbacksContext.Provider>
+                ) : (
+                  router
+                )}
 
-          {mailboxes.confirmDelete && typeof document !== 'undefined' && (
-            <ConfirmDeleteModal
-              displayName={mailboxes.confirmDelete.displayName}
-              onConfirm={() => {
-                const { applicationId } = mailboxes.confirmDelete!;
-                mailboxes.setConfirmDelete(null);
-                void mailboxes.deleteApplication(applicationId);
-              }}
-              onCancel={() => mailboxes.setConfirmDelete(null)}
-            />
-          )}
+                {mailboxes.confirmDelete && typeof document !== 'undefined' && (
+                  <ConfirmDeleteModal
+                    displayName={mailboxes.confirmDelete.displayName}
+                    onConfirm={() => {
+                      const { applicationId } = mailboxes.confirmDelete!;
+                      mailboxes.setConfirmDelete(null);
+                      void mailboxes.deleteApplication(applicationId);
+                    }}
+                    onCancel={() => mailboxes.setConfirmDelete(null)}
+                  />
+                )}
 
-          {auditLogs.auditLogDocumentId && typeof document !== 'undefined' && (
-            <AuditLogsModal
-              logs={auditLogs.auditLogs}
-              cursor={auditLogs.auditLogsCursor}
-              loading={auditLogs.loadingAuditLogs}
-              onClose={auditLogs.closeAuditLogs}
-              onLoadMore={auditLogs.loadMoreAuditLogs}
-              onRefresh={auditLogs.refreshAuditLogs}
-            />
-          )}
+                {auditLogs.auditLogDocumentId && typeof document !== 'undefined' && (
+                  <AuditLogsModal
+                    logs={auditLogs.auditLogs}
+                    cursor={auditLogs.auditLogsCursor}
+                    loading={auditLogs.loadingAuditLogs}
+                    onClose={auditLogs.closeAuditLogs}
+                    onLoadMore={auditLogs.loadMoreAuditLogs}
+                    onRefresh={auditLogs.refreshAuditLogs}
+                  />
+                )}
 
-          {mailboxes.openDeliveryLogsIntegrationId && typeof document !== 'undefined' && (
-            <IntegrationDeliveryLogsModal
-              logs={mailboxes.deliveryLogsByIntegrationId[mailboxes.openDeliveryLogsIntegrationId] ?? []}
-              loading={mailboxes.loadingDeliveryLogs}
-              onClose={mailboxes.closeDeliveryLogs}
-            />
-          )}
-        </div>
-      </UserContext.Provider>
-    </NoticeContext.Provider>
+                {mailboxes.openDeliveryLogsIntegrationId && typeof document !== 'undefined' && (
+                  <IntegrationDeliveryLogsModal
+                    logs={mailboxes.deliveryLogsByIntegrationId[mailboxes.openDeliveryLogsIntegrationId] ?? []}
+                    loading={mailboxes.loadingDeliveryLogs}
+                    onClose={mailboxes.closeDeliveryLogs}
+                  />
+                )}
+              </div>
+            </UserContext.Provider>
+          </NoticeContext.Provider>
+        );
+      }}
+    </LocalizedCurrentUserGate>
   );
 }

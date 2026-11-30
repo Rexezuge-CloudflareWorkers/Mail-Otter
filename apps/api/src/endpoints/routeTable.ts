@@ -28,12 +28,8 @@ import {
   ExecuteActionCallbackRoute,
   ExecuteUserEmailActionRoute,
   GetActionConfirmationRoute,
-  GetCurrentUserRoute,
-  UpdateCurrentUserRoute,
   GetApplicationContextDocumentProviderLinkRoute,
   GetApplicationFoldersRoute,
-  FastmailWebhookRoute,
-  GmailWebhookRoute,
   ListApplicationContextDeletionRunsRoute,
   ListApplicationContextDocumentsRoute,
   ListContextDocumentAuditLogsRoute,
@@ -42,9 +38,6 @@ import {
   ScheduleEmailActionRoute,
   SnoozeEmailActionRoute,
   ListApplicationsRoute,
-  OAuth2CallbackRoute,
-  OutlookLifecycleWebhookRoute,
-  OutlookWebhookRoute,
   StartApplicationWatchRoute,
   StopApplicationWatchRoute,
   UpdateApplicationContextRoute,
@@ -61,7 +54,13 @@ interface RouteDefinition {
 }
 
 /**
- * Declarative table of every Chanfana route the API worker serves.
+ * Declarative table of the class-based (Chanfana) routes the API worker serves.
+ *
+ * Endpoints already on `@mail-otter/contracts` (`/user/me`, the OAuth2 callback and
+ * the provider webhooks) are registered by `routes/*` with `registerContract` and
+ * are not here. The rest are listed in `docs/agents/contracts-todo.md` and move
+ * over one group at a time; each move deletes its row here and its entry in
+ * `RequestInputSchemas`.
  *
  * Registration used to be three imperative `openapi.get(path, Class)` blocks
  * inside `MailOtterWorker`. That made the route list impossible to enumerate
@@ -70,12 +69,10 @@ interface RouteDefinition {
  * schema while `validateRequestInput` failed open. Exposing the table lets
  * `test/schema/RequestValidation.test.ts` assert the two stay in sync.
  *
- * The three groups mirror the auth boundary documented in `apps/api/AGENTS.md`:
- * `userRoutes` sit behind Cloudflare Access, the other two are public.
+ * The two groups mirror the auth boundary documented in `apps/api/AGENTS.md`:
+ * `userRoutes` sit behind Cloudflare Access, `publicApiRoutes` carry a signed token.
  */
 const userRoutes: readonly RouteDefinition[] = [
-  { method: 'get', path: '/user/me', handler: GetCurrentUserRoute },
-  { method: 'put', path: '/user/me', handler: UpdateCurrentUserRoute },
   { method: 'get', path: '/user/analytics', handler: GetAnalyticsRoute },
   { method: 'get', path: '/user/applications', handler: ListApplicationsRoute },
   { method: 'post', path: '/user/application', handler: CreateApplicationRoute },
@@ -124,26 +121,16 @@ const userRoutes: readonly RouteDefinition[] = [
 ];
 
 const publicApiRoutes: readonly RouteDefinition[] = [
-  { method: 'get', path: '/api/oauth2/callback/:applicationId', handler: OAuth2CallbackRoute },
   { method: 'get', path: '/api/actions/:actionId', handler: GetActionConfirmationRoute },
   { method: 'post', path: '/api/actions/:actionId/execute', handler: ExecuteActionCallbackRoute },
 ];
 
-const webhookRoutes: readonly RouteDefinition[] = [
-  { method: 'post', path: '/api/webhooks/fastmail/:applicationId', handler: FastmailWebhookRoute },
-  { method: 'post', path: '/api/webhooks/gmail/:applicationId', handler: GmailWebhookRoute },
-  { method: 'get', path: '/api/webhooks/outlook/:applicationId', handler: OutlookWebhookRoute },
-  { method: 'post', path: '/api/webhooks/outlook/:applicationId', handler: OutlookWebhookRoute },
-  { method: 'get', path: '/api/webhooks/outlook/lifecycle/:applicationId', handler: OutlookLifecycleWebhookRoute },
-  { method: 'post', path: '/api/webhooks/outlook/lifecycle/:applicationId', handler: OutlookLifecycleWebhookRoute },
-];
-
-const allRoutes: readonly RouteDefinition[] = [...userRoutes, ...publicApiRoutes, ...webhookRoutes];
+const allRoutes: readonly RouteDefinition[] = [...userRoutes, ...publicApiRoutes];
 
 /**
 Every route as the `METHOD /path` key that `RequestInputSchemas` is keyed by.
 */
 const allRouteKeys: readonly string[] = allRoutes.map((route: RouteDefinition): string => `${route.method.toUpperCase()} ${route.path}`);
 
-export { allRouteKeys, allRoutes, publicApiRoutes, userRoutes, webhookRoutes };
+export { allRouteKeys, allRoutes, publicApiRoutes, userRoutes };
 export type { RouteDefinition, RouteMethod };

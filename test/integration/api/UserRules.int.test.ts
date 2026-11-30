@@ -8,7 +8,7 @@ const TEST_EMAIL = 'test@example.com';
 async function createApplication(): Promise<string> {
   const response: Response = await SELF.fetch('http://localhost/user/application', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({
       displayName: 'Rules Test App',
       providerId: 'google-gmail',
@@ -52,7 +52,7 @@ describe('User rules API', () => {
     };
     const updated: Response = await SELF.fetch('http://localhost/user/application/rules', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ applicationId, rules: [rule] }),
     });
     expect(updated.status).toBe(200);

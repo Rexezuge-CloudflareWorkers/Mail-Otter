@@ -82,7 +82,7 @@ describe('User applications API', () => {
     it('creates a new Gmail application and returns it', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify(GMAIL_BODY),
       });
 
@@ -95,7 +95,7 @@ describe('User applications API', () => {
     it('creates a new Outlook application and returns it', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({
           displayName: 'My Outlook App',
           providerId: 'microsoft-outlook',
@@ -113,7 +113,7 @@ describe('User applications API', () => {
     it('returns 400 when required fields are missing', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ displayName: 'Incomplete' }),
       });
 
@@ -123,7 +123,7 @@ describe('User applications API', () => {
     it('returns 400 when gmailPubsubTopicName is missing for Gmail', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({
           displayName: 'Gmail without topic',
           providerId: 'google-gmail',
@@ -141,7 +141,7 @@ describe('User applications API', () => {
     it('updates an existing application display name', async () => {
       const createResponse: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify(GMAIL_BODY),
       });
       expect(createResponse.status).toBe(200);
@@ -150,7 +150,7 @@ describe('User applications API', () => {
 
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({
           applicationId,
           displayName: 'Renamed App',
@@ -168,7 +168,7 @@ describe('User applications API', () => {
     it('returns 404 when application is not found', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({
           applicationId: NONEXISTENT_UUID,
           displayName: 'X',
@@ -188,7 +188,7 @@ describe('User applications API', () => {
 
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId }),
       });
 
@@ -200,7 +200,7 @@ describe('User applications API', () => {
     it('returns 200 even when application does not exist', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId: NONEXISTENT_UUID }),
       });
 
@@ -229,7 +229,7 @@ describe('User applications API', () => {
 
       const response: Response = await SELF.fetch('http://localhost/user/application', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify(GMAIL_BODY),
       });
 

@@ -2,17 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockNow = 1_778_200_000;
 const mockAppId = 'app-123';
+/**
+A real 32-byte key: the kit refuses any other length.
+*/
+const KEY = 'AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw=';
 const TEST_USER_ID = 'usr_0123456789abcdef0123456789abcdef';
 const TEST_ANCHOR = 'user@example.com';
 /**
 User-scoped methods take the account identity, not a bare address.
 */
 const TEST_SCOPE = { id: TEST_USER_ID, anchorEmail: TEST_ANCHOR };
-
-vi.mock('@mail-otter/backend-data/crypto', () => ({
-  encryptData: vi.fn(() => Promise.resolve({ encrypted: 'enc', iv: 'iv' })),
-  decryptData: vi.fn(() => Promise.resolve('{}')),
-}));
 
 vi.mock('@mail-otter/shared/utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@mail-otter/shared/utils')>();
@@ -46,7 +45,7 @@ describe('ConnectedApplicationDAO flags and provider-config helpers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDb = createMockDb();
-    dao = new ConnectedApplicationDAO(mockDb, 'master-key');
+    dao = new ConnectedApplicationDAO(mockDb, KEY);
   });
 
   describe('markImapConnected', () => {
@@ -75,7 +74,7 @@ describe('ConnectedApplicationDAO flags and provider-config helpers', () => {
   describe('listApplicationIdsWithFeatureEnabled', () => {
     it('maps matching rows to application ids', async () => {
       mockDb = createMockDb({ allResults: [{ application_id: 'app-1' }, { application_id: 'app-2' }] });
-      dao = new ConnectedApplicationDAO(mockDb, 'master-key');
+      dao = new ConnectedApplicationDAO(mockDb, KEY);
 
       await expect(dao.listApplicationIdsWithFeatureEnabled('summarization')).resolves.toEqual(['app-1', 'app-2']);
       expect(fns(mockDb).bindFn).toHaveBeenCalledWith('summarization');
@@ -89,7 +88,7 @@ describe('ConnectedApplicationDAO flags and provider-config helpers', () => {
   describe('listApplicationIdsWithProviderConfig', () => {
     it('maps matching rows to application ids', async () => {
       mockDb = createMockDb({ allResults: [{ application_id: 'app-9' }] });
-      dao = new ConnectedApplicationDAO(mockDb, 'master-key');
+      dao = new ConnectedApplicationDAO(mockDb, KEY);
 
       await expect(dao.listApplicationIdsWithProviderConfig('content_language', 'de')).resolves.toEqual(['app-9']);
       expect(fns(mockDb).bindFn).toHaveBeenCalledWith('content_language', 'de');

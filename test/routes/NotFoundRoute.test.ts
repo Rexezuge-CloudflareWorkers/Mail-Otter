@@ -28,10 +28,10 @@ describe('IBaseRoute typed errors', () => {
     };
   }
 
-  it('maps NotFoundError to HTTP 404 with its type', async () => {
+  it('throws the NotFoundError for the error boundary to map to a 404', async () => {
     const route = new MissingRoute();
     const c = makeC();
-    await route.handle(c as never);
-    expect(c.json).toHaveBeenCalledWith({ Exception: { Type: 'NotFound', Message: 'Connected application was not found.' } }, 404);
+    await expect(route.handle(c as never)).rejects.toMatchObject({ status: 404, type: 'NotFound' });
+    expect(c.json).not.toHaveBeenCalled();
   });
 });

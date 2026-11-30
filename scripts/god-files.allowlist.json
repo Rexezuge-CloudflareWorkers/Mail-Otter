@@ -1,0 +1,9 @@
+[
+  "apps/web/src/components/mailboxes/RuleEditor.tsx",
+  "apps/web/src/components/views/ActionsView.tsx",
+  "packages/backend-data/src/dao/ApplicationContextDAO.ts",
+  "packages/backend-data/src/dao/ConnectedApplicationDAO.ts",
+  "packages/provider-clients/src/GmailProviderUtil.ts",
+  "packages/provider-clients/src/OutlookProviderUtil.ts",
+  "packages/shared/src/schema/input.ts"
+]

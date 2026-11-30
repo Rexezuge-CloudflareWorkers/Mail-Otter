@@ -4,11 +4,11 @@ import { ConfigurationManager } from '@mail-otter/backend-runtime/config';
 import { Tokens, createRequestScope } from '@mail-otter/backend-services/composition';
 import { OAuth2AccessTokenService } from '@mail-otter/backend-services/oauth2';
 import { BACKGROUND_TASK_TYPE_OAUTH2_REFRESH } from '@mail-otter/shared/constants';
-import { TimestampUtil } from '@mail-otter/shared/utils';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv, TaskRunSummary } from './IScheduledTask';
+import { TimestampUtil, logTokenAdjacentError } from '@mail-otter/shared/utils';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv, TaskRunSummary } from './MailOtterScheduledTask';
 
-class OAuth2AccessTokenRefreshTask extends IScheduledTask<OAuth2AccessTokenRefreshTaskEnv> {
+class OAuth2AccessTokenRefreshTask extends MailOtterScheduledTask<OAuth2AccessTokenRefreshTaskEnv> {
   protected getTaskType(): string {
     return BACKGROUND_TASK_TYPE_OAUTH2_REFRESH;
   }
@@ -36,7 +36,7 @@ class OAuth2AccessTokenRefreshTask extends IScheduledTask<OAuth2AccessTokenRefre
         refreshed++;
       } catch {
         failed++;
-        console.error(`Failed to refresh OAuth2 access token for application ${applicationId}`);
+        logTokenAdjacentError('error', 'Failed to refresh OAuth2 access token', { applicationId });
       }
     }
     return {
@@ -47,7 +47,7 @@ class OAuth2AccessTokenRefreshTask extends IScheduledTask<OAuth2AccessTokenRefre
   }
 }
 
-interface OAuth2AccessTokenRefreshTaskEnv extends IEnv {
+interface OAuth2AccessTokenRefreshTaskEnv extends TaskEnv {
   DB: D1Database;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
   OAUTH2_TOKEN_CACHE: KVNamespace;

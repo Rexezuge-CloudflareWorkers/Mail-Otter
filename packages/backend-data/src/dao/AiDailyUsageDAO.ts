@@ -1,5 +1,5 @@
 import { TimestampUtil } from '@mail-otter/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import type { D1Result } from '@rexezuge/d1';
 
 class AiDailyUsageDAO extends BaseDAO {

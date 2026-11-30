@@ -4,7 +4,6 @@ import {
   CONNECTION_METHOD_IMAP_PASSWORD,
   CONNECTION_METHOD_OAUTH2,
 } from '@mail-otter/shared/constants';
-import { decryptData, encryptData } from '../crypto';
 import { DatabaseError } from '@rexezuge/errors';
 import type {
   ConnectedApplication,
@@ -16,7 +15,7 @@ import type {
   SenderDomainFilters,
 } from '@mail-otter/shared/model';
 import { LocaleUtil, TimestampUtil, TimeZoneUtil, UUIDUtil } from '@mail-otter/shared/utils';
-import { EncryptedDAO } from './BaseDAO';
+import { EncryptedDAO } from '@rexezuge/d1';
 import { ConnectedApplicationFlags } from './ConnectedApplicationFlags';
 import { METADATA_CONFIG_KEYS, assembleMetadata, migrateLegacyExcludeRules } from './ConnectedApplicationMetadataMapper';
 import type { MetadataConfigMap, MetadataConfigWriter } from './ConnectedApplicationMetadataMapper';
@@ -49,7 +48,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
   ): Promise<ConnectedApplicationMetadata> {
     const now: number = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const applicationId: string = UUIDUtil.getRandomUUID();
-    const encrypted = await encryptData(JSON.stringify(credentials), this.masterKey);
+    const encrypted = await this.sealJson(credentials);
     await this.run(
       ` INSERT INTO connected_applications (application_id, user_email, user_id, provider_email, display_name, provider_id, connection_method, encrypted_credentials, credentials_iv, status, context_indexing_enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) `,
       [
@@ -62,7 +61,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
         displayName,
         providerId,
         connectionMethod,
-        encrypted.encrypted,
+        encrypted.ciphertext,
         encrypted.iv,
         status,
         1,
@@ -155,11 +154,11 @@ class ConnectedApplicationDAO extends EncryptedDAO {
     contentLanguage?: string | null,
   ): Promise<ConnectedApplicationMetadata | undefined> {
     const now: number = TimestampUtil.getCurrentUnixTimestampInSeconds();
-    const encrypted = await encryptData(JSON.stringify(credentials), this.masterKey);
+    const encrypted = await this.sealJson(credentials);
     const where: UserScopeSql = userScopeSql(scope);
     await this.run(
       ` UPDATE connected_applications SET display_name = ?, encrypted_credentials = ?, credentials_iv = ?, status = ?, updated_at = ? WHERE application_id = ? AND ${where.clause} `,
-      [displayName, encrypted.encrypted, encrypted.iv, status, now, applicationId, ...where.bindings],
+      [displayName, encrypted.ciphertext, encrypted.iv, status, now, applicationId, ...where.bindings],
     );
     if (gmailPubsubTopicName) {
       await this.setProviderConfig(applicationId, 'gmail_pubsub_topic_name', gmailPubsubTopicName, now);
@@ -223,11 +222,11 @@ class ConnectedApplicationDAO extends EncryptedDAO {
       ...(application.credentials as OAuth2Credentials),
       refreshToken,
     };
-    const encrypted = await encryptData(JSON.stringify(credentials), this.masterKey);
+    const encrypted = await this.sealJson(credentials);
     const now: number = TimestampUtil.getCurrentUnixTimestampInSeconds();
     await this.run(
       ` UPDATE connected_applications SET encrypted_credentials = ?, credentials_iv = ?, provider_email = ?, status = ?, updated_at = ? WHERE application_id = ? `,
-      [encrypted.encrypted, encrypted.iv, providerEmail, CONNECTED_APPLICATION_STATUS_CONNECTED, now, applicationId],
+      [encrypted.ciphertext, encrypted.iv, providerEmail, CONNECTED_APPLICATION_STATUS_CONNECTED, now, applicationId],
     );
   }
 
@@ -238,9 +237,9 @@ class ConnectedApplicationDAO extends EncryptedDAO {
       ...(application.credentials as OAuth2Credentials),
       refreshToken,
     };
-    const encrypted = await encryptData(JSON.stringify(credentials), this.masterKey);
+    const encrypted = await this.sealJson(credentials);
     await this.run('UPDATE connected_applications SET encrypted_credentials = ?, credentials_iv = ? WHERE application_id = ?', [
-      encrypted.encrypted,
+      encrypted.ciphertext,
       encrypted.iv,
       applicationId,
     ]);
@@ -361,7 +360,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
   }
 
   private async toApplication(row: ConnectedApplicationInternal): Promise<ConnectedApplication> {
-    const decryptedCredentials: string = await decryptData(row.encrypted_credentials, row.credentials_iv, this.masterKey);
+    const decryptedCredentials: string = await this.open({ ciphertext: row.encrypted_credentials, iv: row.credentials_iv });
     const credentials: ConnectedApplicationCredentials = JSON.parse(decryptedCredentials) as ConnectedApplicationCredentials;
     const metadata = await this.toMetadata(row);
     const imapPassword: string | null =

@@ -28,4 +28,3 @@ export type { Clock, Page, SupportedLocale } from '@rexezuge/shared';
 export * from './BaseUrlUtil';
 export * from './CalendarSyncWindow';
 export * from './ErrorLogging';
-export * from './Logger';

@@ -1,6 +1,6 @@
 import type { IntegrationDeliveryLog, IntegrationDeliveryLogInternal, IntegrationDeliveryStatus } from '@mail-otter/shared/model';
 import { TimestampUtil, UUIDUtil } from '@mail-otter/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 
 interface CreateDeliveryLogInput {
   integrationId: string;
@@ -63,7 +63,7 @@ class IntegrationDeliveryLogDAO extends BaseDAO {
   }
 
   public async deleteOlderThan(olderThan: number, batchSize: number): Promise<number> {
-    return BaseDAO.deleteOlderThan(this.database, 'integration_delivery_logs', 'created_at', olderThan, batchSize, 'log_id');
+    return this.deleteRowsOlderThan('integration_delivery_logs', 'created_at', olderThan, batchSize, { idColumn: 'log_id' });
   }
 
   private toPublic(row: IntegrationDeliveryLogInternal): IntegrationDeliveryLog {

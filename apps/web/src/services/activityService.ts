@@ -1,4 +1,4 @@
-import { apiFetch, apiGet } from '../lib/api';
+import { apiGet } from '../lib/api';
 import type { ActivityEntry, ActivityEventType } from '../types';
 
 export type { ActionCreatedEntry, ActionExecutedEntry, ActivityEntry, ActivityEventType, EmailProcessedEntry } from '../types';
@@ -24,7 +24,8 @@ export async function exportActivityCsv(options: { applicationId?: string; types
   if (options.types) {
     for (const t of options.types) p.append('types', t);
   }
-  const response = await apiFetch(`/user/activity?${p.toString()}`);
+  // A plain read of a file download: the kit client decodes JSON, so the CSV body is fetched directly.
+  const response = await fetch(`/user/activity?${p.toString()}`);
   if (!response.ok) throw new Error('Export failed');
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);

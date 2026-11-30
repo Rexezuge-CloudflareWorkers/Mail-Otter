@@ -24,7 +24,7 @@ export default defineUnitVitestConfig({
    * `api` is absent because `apps/api` is reached through the `@/` alias rather
    * than by package name.
    */
-  packages: ['shared', 'backend-data', 'backend-runtime', 'backend-services', 'provider-clients', 'background'],
+  packages: ['shared', 'backend-data', 'backend-runtime', 'backend-services', 'provider-clients', 'contracts', 'background'],
   root: new URL('.', import.meta.url).href,
   thresholds: {
     statements: 88.5,

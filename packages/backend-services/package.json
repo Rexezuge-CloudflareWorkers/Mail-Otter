@@ -52,11 +52,11 @@
     "@mail-otter/backend-runtime": "workspace:*",
     "@mail-otter/provider-clients": "workspace:*",
     "@mail-otter/shared": "workspace:*",
-    "@rexezuge/d1": "1.9.4",
-    "@rexezuge/errors": "1.9.4",
-    "@rexezuge/identity": "1.9.4",
-    "@rexezuge/runtime": "1.9.4",
-    "@rexezuge/shared": "1.9.4",
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/identity": "catalog:",
+    "@rexezuge/runtime": "catalog:",
+    "@rexezuge/shared": "catalog:",
     "jose": "6.2.18"
   },
   "devDependencies": {

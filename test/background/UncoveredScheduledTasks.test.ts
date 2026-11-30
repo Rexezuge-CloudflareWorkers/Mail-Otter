@@ -18,7 +18,7 @@ vi.mock('@mail-otter/backend-data/dao', () => ({
     succeedRun = mocks.succeedRun;
     failRun = mocks.failRun;
     skipRun = mocks.skipRun;
-    pruneOldRuns = mocks.pruneOldRuns;
+    deleteOlderThan = mocks.pruneOldRuns;
   },
   SyncedCalendarEventDAO: class {
     pruneOldEvents = mocks.pruneOldEvents;

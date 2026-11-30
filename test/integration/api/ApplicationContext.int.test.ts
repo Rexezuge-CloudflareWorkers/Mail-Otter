@@ -22,7 +22,7 @@ describe('Application context API', () => {
 
       const response: Response = await SELF.fetch('http://localhost/user/application/context', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId, contextIndexingEnabled: true, ragRetrievalEnabled: false }),
       });
       expect(response.status).toBe(200);
@@ -34,7 +34,7 @@ describe('Application context API', () => {
       const applicationId = await createApplicationViaApi('Context Limits App');
       const response: Response = await SELF.fetch('http://localhost/user/application/context', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId, maxContextDocuments: 0 }),
       });
       expect(response.status).toBe(400);
@@ -43,7 +43,7 @@ describe('Application context API', () => {
     it('returns 404 for a foreign application', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application/context', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId: NONEXISTENT_UUID, contextIndexingEnabled: true }),
       });
       expect(response.status).toBe(404);
@@ -75,7 +75,7 @@ describe('Application context API', () => {
       const applicationId = await createApplicationViaApi('Context Delete App');
       const response: Response = await SELF.fetch('http://localhost/user/application/context/delete-documents', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId }),
       });
       expect(response.status).toBe(400);
@@ -84,7 +84,7 @@ describe('Application context API', () => {
     it('returns 400 for a foreign application while the index binding is missing', async () => {
       const response: Response = await SELF.fetch('http://localhost/user/application/context/delete-documents', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
         body: JSON.stringify({ applicationId: NONEXISTENT_UUID }),
       });
       // The Vectorize binding check runs before the ownership check, so the

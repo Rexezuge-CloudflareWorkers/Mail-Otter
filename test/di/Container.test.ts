@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Container } from '@rexezuge/runtime';
-import { FixedClock, NullLogger } from '@mail-otter/shared/utils';
+import { createLogger } from '@rexezuge/runtime';
+import { FixedClock } from '@mail-otter/shared/utils';
 import { createServiceContext } from '@mail-otter/backend-runtime/di';
 
 /**
@@ -65,7 +66,7 @@ describe('createServiceContext', () => {
   });
 
   it('honors overrides', () => {
-    const logger = new NullLogger();
+    const logger = createLogger('test', 'mail-otter');
     const clock = new FixedClock(123);
     const ctx = createServiceContext(env, { logger, clock });
     expect(ctx.logger).toBe(logger);

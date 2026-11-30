@@ -1,7 +1,7 @@
 import type { EmailActionExecution, EmailActionExecutionInternal, EmailActionExecutionList } from '@mail-otter/shared/model';
 import type { EmailActionExecutionTrigger, EmailActionStatus } from '@mail-otter/shared/constants';
 import { TimestampUtil, UUIDUtil } from '@mail-otter/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
 import type { D1Result } from '@rexezuge/d1';

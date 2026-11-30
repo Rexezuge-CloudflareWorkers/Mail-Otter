@@ -6,10 +6,11 @@ import { OAuth2AccessTokenService } from '@mail-otter/backend-services/oauth2';
 import { BACKGROUND_TASK_TYPE_IMAP_POLLING, CONNECTION_METHOD_IMAP_PASSWORD } from '@mail-otter/shared/constants';
 import type { ConnectedApplication, ProviderSubscription } from '@mail-otter/shared/model';
 import type { AnyProviderCredentials, ProviderMessageSummary } from '@mail-otter/backend-services/provider';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv, TaskRunSummary } from './IScheduledTask';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv, TaskRunSummary } from './MailOtterScheduledTask';
+import { logTokenAdjacentError } from '@mail-otter/shared/utils';
 
-class ImapPollingTask extends IScheduledTask<ImapPollingTaskEnv> {
+class ImapPollingTask extends MailOtterScheduledTask<ImapPollingTaskEnv> {
   protected async handleScheduledTask(
     _event: ScheduledController,
     env: ImapPollingTaskEnv,
@@ -26,14 +27,14 @@ class ImapPollingTask extends IScheduledTask<ImapPollingTaskEnv> {
     let failed = 0;
 
     for (const subscription of subscriptions) {
-      const run = await this.createApplicationRun(BACKGROUND_TASK_TYPE_IMAP_POLLING, subscription.applicationId, sessionEnv.DB);
+      const run = await this.openApplicationRun(BACKGROUND_TASK_TYPE_IMAP_POLLING, subscription.applicationId);
       try {
         await ImapPollingTask.pollSubscription(subscription, applicationDAO, subscriptionDAO, env, baseUrl);
         polled++;
         await run.succeed({ itemsProcessed: 1, itemsFailed: 0, summary: 'IMAP mailbox polled' });
       } catch {
         failed++;
-        console.error(`[ImapPollingTask] Failed to poll subscription ${subscription.subscriptionId}`);
+        logTokenAdjacentError('error', '[ImapPollingTask] Failed to poll subscription', { subscriptionId: subscription.subscriptionId });
         await run.fail('IMAP poll failed');
       }
     }
@@ -108,7 +109,7 @@ class ImapPollingTask extends IScheduledTask<ImapPollingTaskEnv> {
   }
 }
 
-interface ImapPollingTaskEnv extends IEnv {
+interface ImapPollingTaskEnv extends TaskEnv {
   DB: D1Database;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
   OAUTH2_TOKEN_CACHE: KVNamespace;

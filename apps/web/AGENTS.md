@@ -2,11 +2,13 @@
 
 Scope: `apps/web/**`. Parent index: `../../AGENTS.md`.
 
-Vite React SPA served at `/user`. Components under `src/components/`: `actions/`, `analytics/`, `context/`, `layout/` (`SpaViewRouter.tsx` owns the view switch), `mailboxes/` (`RulesSection.tsx` is a composition facade over `ruleLabels.ts`, `formatCondition.ts`, `RuleList.tsx`, `RuleEditor.tsx`), `modals/`, `shared/`, `ui/`, `views/` (`ActionsView`, `ActivityView`, `AnalyticsView`, `ChatView`, `ContextAuditView`, `HelpView`, `MailboxesView`, `ProcessingView`). Hooks: `useMailboxes.ts` delegates to `useApplications.ts` + `useIntegrations.ts` slices (return shape stable); `useSpaLanguage.ts` owns SPA language state (`SpaApp.tsx` stays a thin shell composing hooks + `SpaViewRouter`). `src/adapters/mailboxAdapter.ts` maps `ConnectedApplication ↔ Mailbox` (`toMailbox`/`fromMailbox`). Locale-aware `lib/format.ts` + `lib/locale.ts`; `LanguageSelector` in `Header`.
+Vite React SPA served at `/user`. Components under `src/components/`: `actions/`, `analytics/`, `context/`, `layout/` (`SpaViewRouter.tsx` owns the view switch), `mailboxes/` (`RulesSection.tsx` is a composition facade over `ruleLabels.ts`, `formatCondition.ts`, `RuleList.tsx`, `RuleEditor.tsx`), `modals/`, `shared/`, `ui/`, `views/` (`ActionsView`, `ActivityView`, `AnalyticsView`, `ChatView`, `ContextAuditView`, `HelpView`, `MailboxesView`, `ProcessingView`). Hooks: `useMailboxes.ts` delegates to `useApplications.ts` + `useIntegrations.ts` slices (return shape stable); `SpaApp.tsx` stays a thin shell composing hooks + `SpaViewRouter`; language state is the kit's `useSpaLanguage` over `spaI18n` (`src/i18n.ts`, `createSpaI18n`). `src/adapters/mailboxAdapter.ts` maps `ConnectedApplication ↔ Mailbox` (`toMailbox`/`fromMailbox`). Locale-aware `lib/format.ts` + `lib/locale.ts`; `LanguageSelector` in `Header`.
 
 ## From `@rexezuge/web`
 
 `Unauthorized`, `NoticeBar` and the timer behind `useNotice` are the kit's. What stays local is the URL seeding: `GET /api/oauth2/callback` redirects back with `?oauth2=connected|error`, so `hooks/useNotice.ts` reads that out of the query string and hands it to the kit's `useNotice` as `initial`.
+
+`useCurrentUser` is the kit's too, read through `currentUserClient` (`services/userService.ts`, the shared `apiClient` of `lib/api.ts`, so the D1 bookmark still rides along). `SpaApp` hands its result to the kit's `LocalizedCurrentUserGate` (`@rexezuge/web/i18n`): only a 401/403 renders `Unauthorized`; any other failure (5xx, network) renders a retry screen that calls `reload`, never the sign-in prompt. The gate's labels are the kit's (all twelve locales), so the app has no locale keys for it; `CurrentUserGate.test.tsx` pins the table through the real `/user/me` client.
 
 Two consequences worth knowing:
 
@@ -37,9 +39,9 @@ That line is load-bearing. Deleting it costs `NoticeBar` its slide-down, its cen
 
 SPA UI strings live in `src/locales/<tag>/translation.json` (12 locales: `en`, `de`, `fr`, `es`, `it`, `nl`, `pt`, `pl`, `ja`, `zh-CN`, `zh-TW`, `ko`) consumed via `useTranslation()` (`t('ns.key', 'English Default')` — always pass the English default so missing keys still render). Rules for new UI text:
 
-- Add the key + English default to `en/translation.json` first, then mirror it into the other 11 locale files (same key order). Validate with `scripts/validate_locales.py` (JSON-valid, key parity incl. no extra keys, `{{placeholder}}` parity, no empty values).
-- Lazy loading: `src/i18n.ts` code-splits per-locale chunks (`loadLanguage`, `import.meta.glob`); never statically import a non-English locale (only `en` is static; breaks code-splitting — see Vite `INEFFECTIVE_DYNAMIC_IMPORT` warning).
-- Detection precedence: backend `preferredLanguage` (`GET /user/me`) > `localStorage('mail-otter-lng')` > `navigator.language` > `en`. `SpaApp` applies it and keeps `<html lang>` in sync.
+- Add the key + English default to `en/translation.json` first, then mirror it into the other 11 locale files (same key order). Validate with `pnpm run validate:locales` (`rexezuge locales validate --base en --call-sites apps/web/src`: key parity incl. no extra keys, `{{placeholder}}` parity, no empty values, and every `t('key', 'default')` default agrees with the English bundle). A string that has no translation yet is added in English to every bundle and flagged for translation in the pull request, never left out of a bundle.
+- Lazy loading: `src/i18n.ts` (`createSpaI18n`) code-splits per-locale chunks (`import.meta.glob`, English excluded from the lazy set); never statically import a non-English locale (only `en` is static; breaks code-splitting — see Vite `INEFFECTIVE_DYNAMIC_IMPORT` warning).
+- Detection precedence: backend `preferredLanguage` (`GET /user/me`) > `localStorage('mail-otter-lng')` > `navigator.language` > `en`; the kit's `useSpaLanguage` applies it and keeps `<html lang>` in sync. Tag resolution is the kit's: `zh-HK` and `zh-Hant-TW` resolve to `zh-TW` (they used to land on `zh-CN`).
 - Dates/numbers: `lib/format.ts` helpers take optional `lng` (pass `i18n.resolvedLanguage`); ad-hoc `toLocale*()` must pass an explicit locale, never rely on the ambient default.
 - Backend user text (digest emails, summary shells, action callback pages, chat prompts, tracking labels, Slack/Discord labels, activity CSV header) uses `getBackendStrings(locale)` from `@mail-otter/shared/i18n` — add keys to `BackendStrings.ts` + `locales/en.ts`, then mirror into the 11 backend locale files. Locale source: per-mailbox `contentLanguage` (AI output, digests, action pages), per-user `preferredLanguage` (CSV export, chat fallback). API error `Message` strings stay English (stable `Type` codes); translate display-side only.
 
@@ -62,3 +64,9 @@ SPA UI strings live in `src/locales/<tag>/translation.json` (12 locales: `en`, `
 | `HelpView`            | `src/components/views/HelpView.tsx`                | badges             |
 
 **Exceptions** (no Title Case): `<code>` content, technical URI placeholders, dynamic API response content.
+
+## API client
+
+`src/lib/api.ts` is the kit's `createApiClient` (D1 bookmarks on by default; the store belongs to the client) plus `createContractClient(userContract)` for the endpoints already on `@mail-otter/contracts` (`/user/me`). `apiGet` / `apiPost` / `apiPut` / `apiDelete` are the same transport for the endpoints still hand-typed in `src/types.ts` (`docs/agents/contracts-todo.md`). A failed call rejects with a `ServiceError` carrying the server's `Exception` message and `status`.
+
+`vite dev` proxies `/api` and `/user` to the worker on `localhost:8787` and presents the worker's own `Origin`, which its CSRF guard requires on a mutation (`origin: true` on the `/user` proxy entry in `vite.config.ts`).

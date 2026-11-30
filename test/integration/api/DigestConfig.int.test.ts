@@ -8,7 +8,7 @@ const TEST_EMAIL = 'test@example.com';
 async function createApplication(): Promise<string> {
   const response: Response = await SELF.fetch('http://localhost/user/application', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({
       displayName: 'Digest Test App',
       providerId: 'google-gmail',
@@ -45,7 +45,7 @@ describe('Digest config API', () => {
 
     const updated: Response = await SELF.fetch('http://localhost/user/application/digest', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ applicationId, enabled: true, sendTime: '07:30', sections: ['tasks', 'calendar'] }),
     });
     expect(updated.status).toBe(200);

@@ -3,7 +3,7 @@ import { EmailProviderRegistry } from '../provider/EmailProviderRegistry';
 import type { IEmailProvider } from '../provider/IEmailProvider';
 import { OAuth2AccessTokenService } from '../oauth2/OAuth2AccessTokenService';
 import type { OAuth2AccessTokenServiceEnv } from '../oauth2/OAuth2AccessTokenService';
-import { logError } from '@mail-otter/shared/utils';
+import { logError, logTokenAdjacentError } from '@mail-otter/shared/utils';
 
 type ProviderOrganizationEnv = OAuth2AccessTokenServiceEnv;
 
@@ -34,7 +34,9 @@ class ProviderOrganizationService {
       switch (rule.action.type) {
         case 'apply_label': {
           if (!provider.applyLabel) {
-            console.warn(`[ProviderOrganizationService] Provider ${provider.providerId} does not support applyLabel`);
+            logTokenAdjacentError('warn', `[ProviderOrganizationService] Provider does not support applyLabel`, {
+              providerId: provider.providerId,
+            });
             return;
           }
           await provider.applyLabel(accessToken, messageId, rule.action.labelName);
@@ -42,7 +44,9 @@ class ProviderOrganizationService {
         }
         case 'archive_message': {
           if (!provider.archiveMessage) {
-            console.warn(`[ProviderOrganizationService] Provider ${provider.providerId} does not support archiveMessage`);
+            logTokenAdjacentError('warn', `[ProviderOrganizationService] Provider does not support archiveMessage`, {
+              providerId: provider.providerId,
+            });
             return;
           }
           await provider.archiveMessage(accessToken, messageId);
@@ -50,7 +54,9 @@ class ProviderOrganizationService {
         }
         case 'mark_read': {
           if (!provider.markRead) {
-            console.warn(`[ProviderOrganizationService] Provider ${provider.providerId} does not support markRead`);
+            logTokenAdjacentError('warn', `[ProviderOrganizationService] Provider does not support markRead`, {
+              providerId: provider.providerId,
+            });
             return;
           }
           await provider.markRead(accessToken, messageId);
@@ -58,7 +64,9 @@ class ProviderOrganizationService {
         }
         case 'star_message': {
           if (!provider.starMessage) {
-            console.warn(`[ProviderOrganizationService] Provider ${provider.providerId} does not support starMessage`);
+            logTokenAdjacentError('warn', `[ProviderOrganizationService] Provider does not support starMessage`, {
+              providerId: provider.providerId,
+            });
             return;
           }
           await provider.starMessage(accessToken, messageId);

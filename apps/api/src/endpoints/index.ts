@@ -4,8 +4,6 @@
 // and no information.
 
 export { GetAnalyticsRoute } from './user/analytics/GET';
-export { GetCurrentUserRoute } from './user/me/GET';
-export { UpdateCurrentUserRoute } from './user/me/PUT';
 export { ListApplicationsRoute } from './user/applications/GET';
 export { CreateApplicationRoute } from './user/application/POST';
 export { UpdateApplicationRoute } from './user/application/PUT';
@@ -27,13 +25,8 @@ export { UpdateApplicationWatchSettingsRoute } from './user/application/watch-se
 export { CreateOAuth2AuthorizationRoute } from './user/application/oauth2/authorize/POST';
 export { StartApplicationWatchRoute } from './user/application/watch/POST';
 export { StopApplicationWatchRoute } from './user/application/stop/POST';
-export { OAuth2CallbackRoute } from './api/oauth2/callback/GET';
 export { GetActionConfirmationRoute } from './api/actions/GET';
 export { ExecuteActionCallbackRoute } from './api/actions/execute/POST';
-export { FastmailWebhookRoute } from './api/webhooks/fastmail/POST';
-export { GmailWebhookRoute } from './api/webhooks/gmail/POST';
-export { OutlookWebhookRoute } from './api/webhooks/outlook/POST';
-export { OutlookLifecycleWebhookRoute } from './api/webhooks/outlook/lifecycle/POST';
 export { ListIntegrationsRoute } from './user/application/integrations/GET';
 export { CreateIntegrationRoute } from './user/application/integrations/POST';
 export { UpdateIntegrationRoute } from './user/application/integrations/PUT';

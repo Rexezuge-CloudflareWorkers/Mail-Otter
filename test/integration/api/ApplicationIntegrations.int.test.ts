@@ -8,7 +8,7 @@ const NONEXISTENT_UUID = '00000000-0000-0000-0000-000000000000';
 async function createIntegration(applicationId: string, name = 'Team webhook'): Promise<string> {
   const response: Response = await SELF.fetch('http://localhost/user/application/integration', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
     body: JSON.stringify({
       applicationId,
       integrationType: 'webhook',
@@ -57,7 +57,7 @@ describe('Application integrations API', () => {
 
     const response: Response = await SELF.fetch('http://localhost/user/application/integration', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ integrationId, name: 'Renamed hook', enabled: false }),
     });
     expect(response.status).toBe(200);
@@ -87,7 +87,7 @@ describe('Application integrations API', () => {
 
     const deleted: Response = await SELF.fetch('http://localhost/user/application/integration', {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ integrationId }),
     });
     expect(deleted.status).toBe(200);
@@ -108,14 +108,14 @@ describe('Application integrations API', () => {
 
     const update: Response = await SELF.fetch('http://localhost/user/application/integration', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ integrationId: NONEXISTENT_UUID, name: 'X' }),
     });
     expect(update.status).toBe(404);
 
     const test: Response = await SELF.fetch('http://localhost/user/application/integration/test', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
       body: JSON.stringify({ integrationId: NONEXISTENT_UUID }),
     });
     expect(test.status).toBe(404);

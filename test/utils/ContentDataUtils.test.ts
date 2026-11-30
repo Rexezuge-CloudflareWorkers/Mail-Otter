@@ -160,13 +160,6 @@ describe('D1SessionUtil', () => {
     expect(result.DB).toBe(session);
     expect((result as unknown as Record<string, unknown>).OTHER).toBe('kept');
   });
-
-  it('passes through a custom bookmark', () => {
-    const withSession = vi.fn().mockReturnValue({ id: 's2' });
-    const env = { DB: { withSession } as unknown as D1Database };
-    createD1SessionEnv(env, 'custom-bookmark');
-    expect(withSession).toHaveBeenCalledWith('custom-bookmark');
-  });
 });
 
 describe('EnvParser', () => {

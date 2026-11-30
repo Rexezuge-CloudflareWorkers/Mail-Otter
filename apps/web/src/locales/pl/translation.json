@@ -700,11 +700,6 @@
     "watchStartFailed": "Nie można rozpocząć obserwowania.",
     "watchStopFailed": "Nie można zatrzymać obserwowania."
   },
-  "unauthorized": {
-    "action": "Uwierzytelnij się przez Cloudflare Zero Trust",
-    "message": "Musisz się uwierzytelnić, aby uzyskać dostęp do aplikacji.",
-    "title": "Wymagany dostęp"
-  },
   "watch": {
     "folders": "Obserwowane foldery",
     "loadFolders": "Wczytaj foldery",

@@ -3,7 +3,7 @@ import { CursorCodec } from '@rexezuge/shared';
 import type { SyncedCalendarEvent, SyncedCalendarEventInternal, SyncedCalendarEventList } from '@mail-otter/shared/model';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 
 class SyncedCalendarEventDAO extends BaseDAO {
   public async upsertEvents(applicationId: string, events: UpsertCalendarEventInput[]): Promise<void> {
@@ -66,7 +66,7 @@ class SyncedCalendarEventDAO extends BaseDAO {
   }
 
   public async pruneOldEvents(beforeUnixSeconds: number, limit: number): Promise<number> {
-    return BaseDAO.deleteOlderThan(this.database, 'synced_calendar_events', 'end_time', beforeUnixSeconds, limit, 'sync_event_id');
+    return this.deleteRowsOlderThan('synced_calendar_events', 'end_time', beforeUnixSeconds, limit, { idColumn: 'sync_event_id' });
   }
 
   private static encodeCursor(syncedAt: number, syncEventId: string): string {

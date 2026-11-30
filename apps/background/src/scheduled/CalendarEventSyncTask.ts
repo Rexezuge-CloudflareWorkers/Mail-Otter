@@ -4,16 +4,16 @@ import { CalendarEventSyncUtil } from '@mail-otter/backend-services/digest';
 import { Tokens, createRequestScope } from '@mail-otter/backend-services/composition';
 import { EmailProviderRegistry } from '@mail-otter/backend-services/provider';
 import { OAuth2AccessTokenService } from '@mail-otter/backend-services/oauth2';
-import { CalendarSyncWindow } from '@mail-otter/shared/utils';
+import { CalendarSyncWindow, logInfo, logTokenAdjacentError } from '@mail-otter/shared/utils';
 import {
   BACKGROUND_TASK_TYPE_CALENDAR_SYNC,
   CONNECTED_APPLICATION_STATUS_CONNECTED,
   DIGEST_CONFIG_KEY_ENABLED,
 } from '@mail-otter/shared/constants';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv, TaskRunSummary } from './IScheduledTask';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv, TaskRunSummary } from './MailOtterScheduledTask';
 
-class CalendarEventSyncTask extends IScheduledTask<CalendarEventSyncTaskEnv> {
+class CalendarEventSyncTask extends MailOtterScheduledTask<CalendarEventSyncTaskEnv> {
   private static supportsCalendarSync(providerId: string, connectionMethod?: string): boolean {
     try {
       const provider = EmailProviderRegistry.get(providerId, connectionMethod);
@@ -42,7 +42,7 @@ class CalendarEventSyncTask extends IScheduledTask<CalendarEventSyncTaskEnv> {
     let synced = 0;
     let failed = 0;
     for (const applicationId of applicationIds) {
-      const run = await this.createApplicationRun(BACKGROUND_TASK_TYPE_CALENDAR_SYNC, applicationId, sessionEnv.DB);
+      const run = await this.openApplicationRun(BACKGROUND_TASK_TYPE_CALENDAR_SYNC, applicationId);
       try {
         const application = await applicationDAO.getById(applicationId);
         if (!application || application.status !== CONNECTED_APPLICATION_STATUS_CONNECTED) {
@@ -70,11 +70,11 @@ class CalendarEventSyncTask extends IScheduledTask<CalendarEventSyncTaskEnv> {
         await run.succeed({ itemsProcessed: 1, itemsFailed: 0, summary: 'Calendar events synced' });
       } catch {
         failed++;
-        console.error(`[CalendarEventSyncTask] Failed to sync calendar for application ${applicationId}`);
+        logTokenAdjacentError('error', '[CalendarEventSyncTask] Failed to sync calendar for application', { applicationId });
         await run.fail('Calendar sync failed');
       }
     }
-    console.log(`[CalendarEventSyncTask] Synced calendar events for ${synced}/${applicationIds.length} applications`);
+    logInfo(`[CalendarEventSyncTask] Synced calendar events for ${synced}/${applicationIds.length} applications`);
     return {
       itemsProcessed: synced,
       itemsFailed: failed,
@@ -83,7 +83,7 @@ class CalendarEventSyncTask extends IScheduledTask<CalendarEventSyncTaskEnv> {
   }
 }
 
-interface CalendarEventSyncTaskEnv extends IEnv {
+interface CalendarEventSyncTaskEnv extends TaskEnv {
   DB: D1Database;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
   OAUTH2_TOKEN_CACHE: KVNamespace;

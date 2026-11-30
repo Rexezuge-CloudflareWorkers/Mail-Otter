@@ -2,7 +2,7 @@ import { CursorCodec } from '@rexezuge/shared';
 import type { ContextAuditLog, ContextAuditLogInternal, ContextAuditLogList } from '@mail-otter/shared/model';
 import type { ContextAuditEventType, ContextAuditLogSeverity } from '@mail-otter/shared/constants';
 import { TimestampUtil, UUIDUtil } from '@mail-otter/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import type { D1Result } from '@rexezuge/d1';
 
 /**

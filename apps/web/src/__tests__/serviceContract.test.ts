@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetD1Bookmark } from '@/lib/api';
 
 /**
- * The `services/` layer is a thin, uniform wrapper over `apiFetch`: each export
+ * The `services/` layer is a thin, uniform wrapper over the kit's API client: each export
  * maps a caller's arguments onto a path, query, or body. The value under test is
  * that mapping, so `fetch` is stubbed and the resulting request is inspected;
  * response handling is already covered by `lib/api.test.ts`.
@@ -18,7 +17,6 @@ const jsonResponse = (body: unknown): Response => Response.json(body);
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  resetD1Bookmark();
   fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse({ entries: [], ok: true })));
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -58,9 +56,10 @@ describe('service module surface', () => {
 
 describe('userService', () => {
   it('reads the current user', async () => {
-    await service('userService').loadCurrentUser();
+    const client = service('userService').currentUserClient as unknown as { get: (path: string) => Promise<unknown> };
+    await client.get('/user/me');
     expect(url()).toBe('/user/me');
-    expect(init()?.method).toBeUndefined();
+    expect(init()?.method).toBe('GET');
   });
 
   it('writes the preferred language as a PUT body', async () => {

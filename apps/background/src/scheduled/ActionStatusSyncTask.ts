@@ -3,11 +3,11 @@ import { createD1SessionEnv } from '@mail-otter/backend-data/utils';
 import { ConfigurationManager } from '@mail-otter/backend-runtime/config';
 import { ActionStatusSyncUtil } from '@mail-otter/backend-services/digest';
 import { BACKGROUND_TASK_TYPE_ACTION_STATUS_SYNC, DIGEST_CONFIG_KEY_ENABLED } from '@mail-otter/shared/constants';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv, TaskRunSummary } from './IScheduledTask';
-import { logError } from '@mail-otter/shared/utils';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv, TaskRunSummary } from './MailOtterScheduledTask';
+import { logError, logInfo } from '@mail-otter/shared/utils';
 
-class ActionStatusSyncTask extends IScheduledTask<ActionStatusSyncTaskEnv> {
+class ActionStatusSyncTask extends MailOtterScheduledTask<ActionStatusSyncTaskEnv> {
   protected async handleScheduledTask(
     _event: ScheduledController,
     env: ActionStatusSyncTaskEnv,
@@ -29,7 +29,7 @@ class ActionStatusSyncTask extends IScheduledTask<ActionStatusSyncTaskEnv> {
     let synced = 0;
     let failed = 0;
     for (const applicationId of applicationIds) {
-      const run = await this.createApplicationRun(BACKGROUND_TASK_TYPE_ACTION_STATUS_SYNC, applicationId, sessionEnv.DB);
+      const run = await this.openApplicationRun(BACKGROUND_TASK_TYPE_ACTION_STATUS_SYNC, applicationId);
       try {
         if (packageApiKey) await syncUtil.syncPackageActions(applicationId, packageApiKey);
         if (flightApiKey) await syncUtil.syncFlightActions(applicationId, flightApiKey);
@@ -42,7 +42,7 @@ class ActionStatusSyncTask extends IScheduledTask<ActionStatusSyncTaskEnv> {
         await run.fail(message);
       }
     }
-    console.log(`[ActionStatusSyncTask] Action status sync complete for ${applicationIds.length} applications`);
+    logInfo(`[ActionStatusSyncTask] Action status sync complete for ${applicationIds.length} applications`);
     return {
       itemsProcessed: synced,
       itemsFailed: failed,
@@ -51,7 +51,7 @@ class ActionStatusSyncTask extends IScheduledTask<ActionStatusSyncTaskEnv> {
   }
 }
 
-interface ActionStatusSyncTaskEnv extends IEnv {
+interface ActionStatusSyncTaskEnv extends TaskEnv {
   DB: D1Database;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
   ACTION_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;

@@ -4,6 +4,7 @@ import type { GmailMessagePart, MailHeader } from './EmailContentUtil';
 import { fetchJsonWithBearer, createProviderApiError } from './BaseProviderHttp';
 import { SUPPORTED_IMAGE_MIME_TYPES } from './AttachmentTypes';
 import type { ProviderImageAttachment } from './AttachmentTypes';
+import { logError } from '@mail-otter/shared/utils';
 
 interface GmailWatchResult {
   historyId: string;
@@ -224,7 +225,7 @@ class GmailProviderUtil {
       },
     });
     if (!response.ok) {
-      console.error(`Failed to trash Gmail message ${messageId}: ${await response.text()}`);
+      logError('error', `Failed to trash Gmail message ${messageId}`, await response.text());
     }
   }
 

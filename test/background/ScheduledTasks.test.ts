@@ -135,13 +135,23 @@ function baseEnv(extra: Record<string, unknown> = {}) {
   } as never;
 }
 
-async function run(task: { handleScheduledTask?: unknown }, env: never) {
-  const fn = (
-    task as unknown as {
-      handleScheduledTask(event: unknown, env: never, ctx: unknown): Promise<unknown>;
-    }
-  ).handleScheduledTask.bind(task);
-  return fn({}, env, {});
+/**
+Drives a task through `handle`, as the cron Durable Object does, so the run recorder is bound to the env's DB,
+and answers the summary the task returned.
+*/
+async function run(task: object, env: never) {
+  const target = task as unknown as {
+    handleScheduledTask(event: unknown, env: never, ctx: unknown): Promise<unknown>;
+    handle(event: unknown, env: never, ctx: unknown): Promise<void>;
+  };
+  const handleScheduledTask = target.handleScheduledTask.bind(target);
+  let summary: unknown;
+  target.handleScheduledTask = async (event, taskEnv, ctx) => {
+    summary = await handleScheduledTask(event, taskEnv, ctx);
+    return summary;
+  };
+  await target.handle({}, env, {});
+  return summary;
 }
 
 function connectedApp(overrides: Record<string, unknown> = {}) {

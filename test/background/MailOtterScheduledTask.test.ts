@@ -16,14 +16,13 @@ vi.mock('@mail-otter/backend-data/dao', () => ({
   },
 }));
 
-import { IScheduledTask } from '@mail-otter/background/scheduled';
-import type { IEnv } from '@mail-otter/background/scheduled';
+import { MailOtterScheduledTask } from '@mail-otter/background/scheduled';
 
-interface TestEnv extends IEnv {
+interface TestEnv {
   DB: D1Database;
 }
 
-class SuccessTask extends IScheduledTask<TestEnv> {
+class SuccessTask extends MailOtterScheduledTask<TestEnv> {
   protected getTaskType(): string | null {
     return 'test_task';
   }
@@ -33,7 +32,7 @@ class SuccessTask extends IScheduledTask<TestEnv> {
   }
 }
 
-class VoidTask extends IScheduledTask<TestEnv> {
+class VoidTask extends MailOtterScheduledTask<TestEnv> {
   protected getTaskType(): string | null {
     return 'void_task';
   }
@@ -43,7 +42,7 @@ class VoidTask extends IScheduledTask<TestEnv> {
   }
 }
 
-class FailingTask extends IScheduledTask<TestEnv> {
+class FailingTask extends MailOtterScheduledTask<TestEnv> {
   protected getTaskType(): string | null {
     return 'failing_task';
   }
@@ -53,7 +52,7 @@ class FailingTask extends IScheduledTask<TestEnv> {
   }
 }
 
-class UntrackedTask extends IScheduledTask<TestEnv> {
+class UntrackedTask extends MailOtterScheduledTask<TestEnv> {
   public calls = 0;
 
   protected async handleScheduledTask(): Promise<void> {
@@ -67,18 +66,24 @@ class StartFailureTask extends UntrackedTask {
   }
 }
 
-class PerApplicationTask extends IScheduledTask<TestEnv> {
-  public async runApplicationBranches(env: TestEnv): Promise<void> {
-    const ok = await this.createApplicationRun('per_app_task', 'app-1', env.DB);
+class PerApplicationTask extends MailOtterScheduledTask<TestEnv> {
+  protected async handleScheduledTask(): Promise<void> {
+    const ok = await this.openApplicationRun('per_app_task', 'app-1');
     await ok.succeed({ itemsProcessed: 2, itemsFailed: 0 });
-    const failed = await this.createApplicationRun('per_app_task', 'app-2', env.DB);
+    const failed = await this.openApplicationRun('per_app_task', 'app-2');
     await failed.fail('boom', { itemsProcessed: 1, itemsFailed: 1 });
-    const skipped = await this.createApplicationRun('per_app_task', 'app-3', env.DB);
+    const skipped = await this.openApplicationRun('per_app_task', 'app-3');
     await skipped.skip('nothing to do');
+  }
+}
+
+class TokenLeakTask extends MailOtterScheduledTask<TestEnv> {
+  protected getTaskType(): string | null {
+    return 'leaky_task';
   }
 
   protected async handleScheduledTask(): Promise<void> {
-    // Exercised via runApplicationBranches instead.
+    throw new Error('refresh failed: access_token=ya29.super-secret-value rejected');
   }
 }
 
@@ -94,7 +99,7 @@ function createEnv(): Env {
   return { DB: {} };
 }
 
-describe('AbstractPruningTask (IScheduledTask template method)', () => {
+describe('MailOtterScheduledTask (the kit template method, bound to the run-record DAO)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.startRun.mockResolvedValue('run-1');
@@ -118,11 +123,20 @@ describe('AbstractPruningTask (IScheduledTask template method)', () => {
     expect(mocks.succeedRun).toHaveBeenCalledWith('run-1', { itemsProcessed: 0, itemsFailed: 0 });
   });
 
-  it('marks the run failed when the task throws, without rethrowing', async () => {
-    await new FailingTask().handle(createScheduledController(), createEnv(), createExecutionContext());
+  it('marks the run failed and rethrows, so the cron run reports the failure', async () => {
+    await expect(new FailingTask().handle(createScheduledController(), createEnv(), createExecutionContext())).rejects.toThrow(
+      'prune exploded',
+    );
 
     expect(mocks.failRun).toHaveBeenCalledWith('run-1', expect.stringContaining('prune exploded'));
     expect(mocks.succeedRun).not.toHaveBeenCalled();
+  });
+
+  it('never writes a credential into the user-visible run record', async () => {
+    await expect(new TokenLeakTask().handle(createScheduledController(), createEnv(), createExecutionContext())).rejects.toThrow();
+
+    const message = String(mocks.failRun.mock.calls[0]?.[1]);
+    expect(message).not.toContain('ya29.super-secret-value');
   });
 
   it('skips run tracking when the task opts out via getTaskType', async () => {
@@ -147,11 +161,23 @@ describe('AbstractPruningTask (IScheduledTask template method)', () => {
   it('supports per-application run handles for succeed, fail, and skip', async () => {
     mocks.startRun.mockResolvedValueOnce('run-app-1').mockResolvedValueOnce('run-app-2').mockResolvedValueOnce('run-app-3');
 
-    await new PerApplicationTask().runApplicationBranches({ DB: {} as D1Database });
+    await new PerApplicationTask().handle(createScheduledController(), createEnv(), createExecutionContext());
 
     expect(mocks.startRun).toHaveBeenCalledWith({ taskType: 'per_app_task', applicationId: 'app-1' });
     expect(mocks.succeedRun).toHaveBeenCalledWith('run-app-1', { itemsProcessed: 2, itemsFailed: 0 });
     expect(mocks.failRun).toHaveBeenCalledWith('run-app-2', 'boom', { itemsProcessed: 1, itemsFailed: 1 });
     expect(mocks.skipRun).toHaveBeenCalledWith('run-app-3', 'nothing to do');
+  });
+
+  it('hands back an inert run handle when no DB is bound, rather than failing the task', async () => {
+    class NoDbTask extends MailOtterScheduledTask<TestEnv> {
+      protected async handleScheduledTask(): Promise<void> {
+        const run = await this.openApplicationRun('per_app_task', 'app-1');
+        await run.succeed({ itemsProcessed: 1, itemsFailed: 0 });
+      }
+    }
+    // Called outside `handle`, no DB has been captured, so no recorder exists.
+    await expect(new NoDbTask()['handleScheduledTask']()).resolves.toBeUndefined();
+    expect(mocks.startRun).not.toHaveBeenCalled();
   });
 });

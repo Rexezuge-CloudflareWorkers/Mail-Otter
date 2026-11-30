@@ -1,10 +1,11 @@
 import { AiDailyUsageDAO } from '@mail-otter/backend-data/dao';
 import { createD1SessionEnv } from '@mail-otter/backend-data/utils';
 import { ConfigurationManager } from '@mail-otter/backend-runtime/config';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv } from './IScheduledTask';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv } from './MailOtterScheduledTask';
+import { logInfo } from '@mail-otter/shared/utils';
 
-class AiDailyUsagePruningTask extends IScheduledTask<AiDailyUsagePruningTaskEnv> {
+class AiDailyUsagePruningTask extends MailOtterScheduledTask<AiDailyUsagePruningTaskEnv> {
   protected async handleScheduledTask(_event: ScheduledController, env: AiDailyUsagePruningTaskEnv, _ctx: ExecutionContext): Promise<void> {
     const retentionDays: number = ConfigurationManager.getAiDailyUsageRetentionDays(env);
     const date: Date = new Date(Date.now() - retentionDays * 86_400 * 1000);
@@ -13,11 +14,11 @@ class AiDailyUsagePruningTask extends IScheduledTask<AiDailyUsagePruningTaskEnv>
     const dao = new AiDailyUsageDAO(sessionEnv.DB);
 
     const deleted: number = await dao.deleteOlderThanDate(olderThanDate);
-    console.log(`AiDailyUsagePruningTask: deleted ${deleted} old usage rows`);
+    logInfo(`[AiDailyUsagePruningTask] deleted ${deleted} old usage rows`);
   }
 }
 
-interface AiDailyUsagePruningTaskEnv extends IEnv {
+interface AiDailyUsagePruningTaskEnv extends TaskEnv {
   DB: D1Database;
   AI_DAILY_USAGE_RETENTION_DAYS?: string;
 }

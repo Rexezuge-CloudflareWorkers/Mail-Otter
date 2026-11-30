@@ -4,9 +4,10 @@ import { Tokens, createRequestScope } from '@mail-otter/backend-services/composi
 import { OAuth2AccessTokenService } from '@mail-otter/backend-services/oauth2';
 import type { ConnectedApplication } from '@mail-otter/shared/model';
 import { CONNECTED_APPLICATION_STATUS_CONNECTED } from '@mail-otter/shared/constants';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv, TaskRunSummary } from './IScheduledTask';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv, TaskRunSummary } from './MailOtterScheduledTask';
 import type { DriveIngestionResult } from '@mail-otter/backend-services/drive';
+import { logInfo, logTokenAdjacentError } from '@mail-otter/shared/utils';
 
 interface DriveSyncConfig {
   taskType: string;
@@ -16,7 +17,7 @@ interface DriveSyncConfig {
   noun: string;
 }
 
-interface BaseDriveSyncTaskEnv extends IEnv {
+interface BaseDriveSyncTaskEnv extends TaskEnv {
   DB: D1Database;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
   OAUTH2_TOKEN_CACHE: KVNamespace;
@@ -33,7 +34,7 @@ interface BaseDriveSyncTaskEnv extends IEnv {
 
 // Template Method for per-mailbox drive sync cron tasks.
 // Eliminates ~75 LOC duplicated between GoogleDriveSyncTask and OneDriveSyncTask.
-abstract class BaseDriveSyncTask<TEnv extends BaseDriveSyncTaskEnv> extends IScheduledTask<TEnv> {
+abstract class BaseDriveSyncTask<TEnv extends BaseDriveSyncTaskEnv> extends MailOtterScheduledTask<TEnv> {
   protected abstract config(): DriveSyncConfig;
 
   protected abstract ingestForApplication(env: TEnv, application: ConnectedApplication, accessToken: string): Promise<DriveIngestionResult>;
@@ -52,7 +53,7 @@ abstract class BaseDriveSyncTask<TEnv extends BaseDriveSyncTaskEnv> extends ISch
     let failed = 0;
 
     for (const applicationId of applicationIds) {
-      const run = await this.createApplicationRun(taskType, applicationId, sessionEnv.DB);
+      const run = await this.openApplicationRun(taskType, applicationId);
       try {
         const application = await applicationDAO.getById(applicationId);
         if (!application || application.status !== CONNECTED_APPLICATION_STATUS_CONNECTED) {
@@ -75,12 +76,12 @@ abstract class BaseDriveSyncTask<TEnv extends BaseDriveSyncTaskEnv> extends ISch
         });
       } catch {
         failed++;
-        console.error(`[${this.constructor.name}] Failed for application ${applicationId}`);
+        logTokenAdjacentError('error', `[${this.constructor.name}] Failed for application`, { applicationId });
         await run.fail('Drive sync failed');
       }
     }
 
-    console.log(`[${this.constructor.name}] Completed for ${synced}/${applicationIds.length} applications`);
+    logInfo(`[${this.constructor.name}] Completed for ${synced}/${applicationIds.length} applications`);
     return {
       itemsProcessed: synced,
       itemsFailed: failed,

@@ -25,96 +25,46 @@ const { taskSpies } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@mail-otter/background/scheduled', () => ({
-  OAuth2AccessTokenRefreshTask: class {
-    handle = taskSpies.oauth2Refresh;
-  },
-  ContextDocumentPruningTask: class {
-    handle = taskSpies.contextPruning;
-  },
-  ImapPollingTask: class {
-    handle = taskSpies.imapPolling;
-  },
-  CalendarEventSyncTask: class {
-    handle = taskSpies.calendarEventSync;
-  },
-  ActionStatusSyncTask: class {
-    handle = taskSpies.actionStatusSync;
-  },
-  ProcessedMessagePruningTask: class {
-    handle = taskSpies.processedMessagePruning;
-  },
-  StaleContextDocumentPruningTask: class {
-    handle = taskSpies.staleContextDocumentPruning;
-  },
-  OAuth2SessionPruningTask: class {
-    handle = taskSpies.oauth2SessionPruning;
-  },
-  ContextDeletionRunPruningTask: class {
-    handle = taskSpies.contextDeletionRunPruning;
-  },
-  AiDailyUsagePruningTask: class {
-    handle = taskSpies.aiDailyUsagePruning;
-  },
-  EmailActionPruningTask: class {
-    handle = taskSpies.emailActionPruning;
-  },
-  AuditLogPruningTask: class {
-    handle = taskSpies.auditLogPruning;
-  },
-  IntegrationDeliveryLogPruningTask: class {
-    handle = taskSpies.integrationDeliveryLogPruning;
-  },
-  ScheduledDigestTask: class {
-    handle = taskSpies.scheduledDigest;
-  },
-  SyncedCalendarEventPruningTask: class {
-    handle = taskSpies.syncedCalendarEventPruning;
-  },
-  BackgroundTaskRunPruningTask: class {
-    handle = taskSpies.backgroundTaskRunPruning;
-  },
-  ScheduledActionExecutionTask: class {
-    handle = taskSpies.scheduledActionExecution;
-  },
-  GoogleDriveSyncTask: class {
-    handle = taskSpies.googleDriveSync;
-  },
-  OneDriveSyncTask: class {
-    handle = taskSpies.oneDriveSync;
-  },
-  SubscriptionRenewalTask: class {
-    handle = taskSpies.subscriptionRenewal;
-  },
-  tasksForPhase: (phase: 1 | 2): Array<{ handle: (...args: unknown[]) => Promise<unknown> }> => {
-    if (phase === 1) {
-      return [
-        { handle: taskSpies.oauth2Refresh },
-        { handle: taskSpies.contextPruning },
-        { handle: taskSpies.imapPolling },
-        { handle: taskSpies.calendarEventSync },
-        { handle: taskSpies.googleDriveSync },
-        { handle: taskSpies.oneDriveSync },
-        { handle: taskSpies.actionStatusSync },
-        { handle: taskSpies.subscriptionRenewal },
-      ];
-    }
-    return [
-      { handle: taskSpies.processedMessagePruning },
-      { handle: taskSpies.staleContextDocumentPruning },
-      { handle: taskSpies.oauth2SessionPruning },
-      { handle: taskSpies.contextDeletionRunPruning },
-      { handle: taskSpies.aiDailyUsagePruning },
-      { handle: taskSpies.emailActionPruning },
-      { handle: taskSpies.auditLogPruning },
-      { handle: taskSpies.integrationDeliveryLogPruning },
-      { handle: taskSpies.scheduledDigest },
-      { handle: taskSpies.syncedCalendarEventPruning },
-      { handle: taskSpies.backgroundTaskRunPruning },
-      { handle: taskSpies.scheduledActionExecution },
-    ];
-  },
-}));
+/**
+ * The registry is mocked down to the twenty named spies, in the registration order of
+ * `createTaskRegistry`, so the run-order assertions below are about the kit's phase loop
+ * and not about task internals.
+ */
+vi.mock('@mail-otter/background/scheduled/TaskRegistry', async () => {
+  const { TaskRegistry } = await import('@rexezuge/runtime');
+  const phase1 = [
+    taskSpies.oauth2Refresh,
+    taskSpies.contextPruning,
+    taskSpies.imapPolling,
+    taskSpies.calendarEventSync,
+    taskSpies.googleDriveSync,
+    taskSpies.oneDriveSync,
+    taskSpies.actionStatusSync,
+    taskSpies.subscriptionRenewal,
+  ];
+  const phase2 = [
+    taskSpies.processedMessagePruning,
+    taskSpies.staleContextDocumentPruning,
+    taskSpies.oauth2SessionPruning,
+    taskSpies.contextDeletionRunPruning,
+    taskSpies.aiDailyUsagePruning,
+    taskSpies.emailActionPruning,
+    taskSpies.auditLogPruning,
+    taskSpies.integrationDeliveryLogPruning,
+    taskSpies.scheduledDigest,
+    taskSpies.syncedCalendarEventPruning,
+    taskSpies.backgroundTaskRunPruning,
+    taskSpies.scheduledActionExecution,
+  ];
+  return {
+    createTaskRegistry: () => {
+      const registry = new TaskRegistry();
+      for (const handle of phase1) registry.register(1, { handle } as never);
+      for (const handle of phase2) registry.register(2, { handle } as never);
+      return registry;
+    },
+  };
+});
 
 vi.mock('@mail-otter/backend-services/subscription', () => ({
   SubscriptionRenewalUtil: vi.fn(function () {
@@ -123,8 +73,8 @@ vi.mock('@mail-otter/backend-services/subscription', () => ({
   SubscriptionRenewalFactory: { create: vi.fn() },
 }));
 
+import { DEFAULT_MAX_RUN_AGE_MS as MAX_RUN_AGE_MS } from '@rexezuge/runtime';
 import { CronTasksWorker } from '@mail-otter/background';
-import { MAX_RUN_AGE_MS } from '@mail-otter/background/CronTasksWorker';
 
 function createDurableObjectState(): DurableObjectState {
   return {
@@ -263,12 +213,28 @@ describe('CronTasksWorker', () => {
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toEqual({ status: 'completed' });
       expect(taskSpies.oauth2Refresh).toHaveBeenCalledTimes(2);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Expiring a cron run'));
+      expect(warn.mock.calls.flat().join(' ')).toContain('Expiring a cron run');
 
       // The replacement run released the guard; the next tick is not blocked.
       const next: Response = await worker.fetch(createRunRequest());
       expect(next.status).toBe(200);
     });
+  });
+
+  it('answers failed (500) when a task rejects, and still runs every other task', async () => {
+    taskSpies.contextPruning.mockRejectedValueOnce(new Error('prune exploded'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const worker = new CronTasksWorker(createDurableObjectState(), createEnv());
+
+    const response: Response = await worker.fetch(createRunRequest());
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({ status: 'failed' });
+    // The phase settles together: one failing task does not cancel its siblings, nor phase 2.
+    expect(taskSpies.subscriptionRenewal).toHaveBeenCalledOnce();
+    expect(taskSpies.scheduledActionExecution).toHaveBeenCalledOnce();
+    // A failed run releases the guard, so the next tick is not blocked.
+    expect((await worker.fetch(createRunRequest())).status).toBe(200);
   });
 
   it('rejects unsupported routes and methods', async () => {

@@ -10,10 +10,11 @@ import {
   CONNECTED_APPLICATION_STATUS_CONNECTED,
   DIGEST_CONFIG_KEY_ENABLED,
 } from '@mail-otter/shared/constants';
-import { IScheduledTask } from './IScheduledTask';
-import type { IEnv, TaskRunSummary } from './IScheduledTask';
+import { MailOtterScheduledTask } from './MailOtterScheduledTask';
+import type { TaskEnv, TaskRunSummary } from './MailOtterScheduledTask';
+import { logInfo, logTokenAdjacentError } from '@mail-otter/shared/utils';
 
-class ScheduledDigestTask extends IScheduledTask<ScheduledDigestTaskEnv> {
+class ScheduledDigestTask extends MailOtterScheduledTask<ScheduledDigestTaskEnv> {
   private static supportsDigestEmail(providerId: string, connectionMethod?: string): boolean {
     try {
       const provider = EmailProviderRegistry.get(providerId, connectionMethod);
@@ -42,12 +43,12 @@ class ScheduledDigestTask extends IScheduledTask<ScheduledDigestTaskEnv> {
       const application = await applicationDAO.getById(applicationId);
 
       if (!application || application.status !== CONNECTED_APPLICATION_STATUS_CONNECTED) {
-        const run = await this.createApplicationRun(BACKGROUND_TASK_TYPE_SCHEDULED_DIGEST, applicationId, sessionEnv.DB);
+        const run = await this.openApplicationRun(BACKGROUND_TASK_TYPE_SCHEDULED_DIGEST, applicationId);
         await run.skip('Application not connected');
         continue;
       }
       if (!ScheduledDigestTask.supportsDigestEmail(application.providerId, application.connectionMethod)) {
-        const run = await this.createApplicationRun(BACKGROUND_TASK_TYPE_SCHEDULED_DIGEST, applicationId, sessionEnv.DB);
+        const run = await this.openApplicationRun(BACKGROUND_TASK_TYPE_SCHEDULED_DIGEST, applicationId);
         await run.skip(`Provider does not support digest: ${application.providerId}`);
         continue;
       }
@@ -59,7 +60,7 @@ class ScheduledDigestTask extends IScheduledTask<ScheduledDigestTaskEnv> {
         continue;
       }
 
-      const run = await this.createApplicationRun(BACKGROUND_TASK_TYPE_SCHEDULED_DIGEST, applicationId, sessionEnv.DB);
+      const run = await this.openApplicationRun(BACKGROUND_TASK_TYPE_SCHEDULED_DIGEST, applicationId);
       try {
         const accessToken = await scope.get<OAuth2AccessTokenService>(Tokens.OAuth2AccessTokenService).getAccessToken(applicationId);
         const keys = await scope.get(Tokens.Keys)();
@@ -71,11 +72,11 @@ class ScheduledDigestTask extends IScheduledTask<ScheduledDigestTaskEnv> {
         await run.succeed({ itemsProcessed: 1, itemsFailed: 0, summary: 'Digest sent' });
       } catch {
         failed++;
-        console.error(`[ScheduledDigestTask] Failed to send digest for application ${applicationId}`);
+        logTokenAdjacentError('error', '[ScheduledDigestTask] Failed to send digest for application', { applicationId });
         await run.fail('Digest send failed');
       }
     }
-    console.log(`[ScheduledDigestTask] Sent ${sent} digests`);
+    logInfo(`[ScheduledDigestTask] Sent ${sent} digests`);
     return {
       itemsProcessed: sent,
       itemsFailed: failed,
@@ -84,7 +85,7 @@ class ScheduledDigestTask extends IScheduledTask<ScheduledDigestTaskEnv> {
   }
 }
 
-interface ScheduledDigestTaskEnv extends IEnv {
+interface ScheduledDigestTaskEnv extends TaskEnv {
   DB: D1Database;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
   ACTION_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;

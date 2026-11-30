@@ -1,10 +1,9 @@
-export { IScheduledTask } from './IScheduledTask';
-export { AbstractPruningTask } from './AbstractPruningTask';
+export { MailOtterScheduledTask, tokenSafeTaskLogger } from './MailOtterScheduledTask';
+export type { TaskEnv, TaskRunSummary } from './MailOtterScheduledTask';
 export { BaseDriveSyncTask } from './BaseDriveSyncTask';
 export type { BaseDriveSyncTaskEnv, DriveSyncConfig } from './BaseDriveSyncTask';
 export { SubscriptionRenewalTask } from './SubscriptionRenewalTask';
-export { CRON_TASK_DEFINITIONS, tasksForPhase } from './TaskRegistry';
-export type { CronPhase, TaskDefinition } from './TaskRegistry';
+export { createTaskRegistry } from './TaskRegistry';
 export { ImapPollingTask } from './ImapPollingTask';
 export { ContextDocumentPruningTask } from './ContextDocumentPruningTask';
 export { OAuth2AccessTokenRefreshTask } from './OAuth2AccessTokenRefreshTask';

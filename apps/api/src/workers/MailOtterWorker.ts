@@ -22,9 +22,10 @@ const ACTION_CONFIRMATION_POST: RegExp = /^\/api\/actions\/[^/]+\/execute$/;
  * Microsoft Graph proves a notification URL with an empty POST (`?validationToken=…`) that it declares
  * `text/plain` and may send without a `Content-Length`; the JSON-only guard would answer it 415 and the
  * subscription could never be created. The handshake is a query-string echo on the same path the JSON
- * notifications use, so the path is excluded from the content-type guard and from nothing else: the body
- * ceiling still applies, the notification body is still validated as JSON by the contract, and the
- * notification is authenticated by its `clientState` before anything is enqueued.
+ * notifications use, so the path is listed in `contentType.allowEmptyBody`: only a request with no body passes
+ * whatever its type (emptiness is read from the stream, not trusted from the header), a body that is there is
+ * still checked as JSON (415 otherwise), the body ceiling still applies, and the notification is authenticated by
+ * its `clientState` before anything is enqueued.
  */
 const OUTLOOK_WEBHOOKS: RegExp = /^\/api\/webhooks\/outlook\/(?:lifecycle\/)?[^/]+$/;
 
@@ -49,8 +50,9 @@ class MailOtterWorker extends AbstractEntrypointWorker {
       },
       // Guards: the kit's defaults. A `/user/*` mutation needs a same-origin `Origin` (or `Referer`) and a JSON body;
       // `/api/*` is called by providers and by a browser form post, neither of which carries a cookie, so the origin
-      // guard (scoped to `/user/*`) never sees them, and they are JSON or body-less. Two content-type excludes, each with its reason above.
-      hardening: { contentType: { exclude: [ACTION_CONFIRMATION_POST, OUTLOOK_WEBHOOKS] } },
+      // guard (scoped to `/user/*`) never sees them, and they are JSON or body-less. One content-type exclude (the
+      // form post) and one empty-body allowance (the Graph handshake), each with its reason above.
+      hardening: { contentType: { exclude: [ACTION_CONFIRMATION_POST], allowEmptyBody: [OUTLOOK_WEBHOOKS] } },
       auth: { '/user/*': userAuthentication() },
       hooks: {
         beforeAuth: [
@@ -73,9 +75,6 @@ class MailOtterWorker extends AbstractEntrypointWorker {
         // ceiling low enough to matter would drop real mail.
         { path: '/user/*', keyPrefix: 'user-api', windowMs: 60_000, max: 300 },
       ],
-      // TODO(sdk): a contract's `auth` emits no OpenAPI `security` / `securitySchemes`, so `/user/me` in `/docs` no longer says it
-      // sits behind Cloudflare Access (the class routes never said so either). Proposed fix: have `routeFromEndpoint` emit a
-      // scheme per `auth` surface.
       routes: (app, { hono }) => {
         registerUserRoutes(app);
         registerProviderRoutes(app);

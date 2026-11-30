@@ -161,6 +161,20 @@ describe('MailOtterWorker over createApiApp', () => {
     });
   });
 
+  describe('the OpenAPI document', () => {
+    it('says a converted /user endpoint sits behind Cloudflare Access', async () => {
+      const response = await call('/openapi.json', { signedIn: false });
+      const document = (await response.json()) as {
+        components: { securitySchemes: Record<string, { in?: string; name?: string }> };
+        paths: Record<string, Record<string, { security?: unknown }>>;
+      };
+
+      expect(response.status).toBe(200);
+      expect(document.components.securitySchemes.CloudflareAccess).toMatchObject({ in: 'header', name: 'Cf-Access-Jwt-Assertion' });
+      expect(document.paths['/user/me']?.get?.security).toEqual([{ CloudflareAccess: [] }]);
+    });
+  });
+
   describe('request guards on /user/*', () => {
     it('rejects a mutation that carries neither Origin nor Referer', async () => {
       const response = await call('/user/me', {
@@ -325,7 +339,7 @@ describe('MailOtterWorker over createApiApp', () => {
       expect(handleLifecycle).not.toHaveBeenCalled();
     });
 
-    it('keeps the body ceiling and reads nothing but JSON on the Outlook paths the content-type exclude covers', async () => {
+    it('keeps the body ceiling and refuses a non-JSON body on the Outlook paths the empty-body allowance covers', async () => {
       const path = `/api/webhooks/outlook/${APP_ID}`;
       const big = await call(path, {
         signedIn: false,
@@ -334,11 +348,10 @@ describe('MailOtterWorker over createApiApp', () => {
         headers: { 'content-type': 'application/json' },
       });
       expect(big.status).toBe(413);
-      // A body that is not JSON is never read as notifications: the handler sees an empty list, so nothing is queued.
+      // Only an empty body skips the content-type guard: one that is there must still be JSON, with or without a Content-Length.
       const notJson = await call(path, { signedIn: false, method: 'POST', body: 'not json', headers: { 'content-type': 'text/plain' } });
-      expect(notJson.status).toBe(202);
-      expect(handleOutlook).toHaveBeenCalledOnce();
-      expect(handleOutlook).toHaveBeenCalledWith(APP_ID, [], expect.anything(), expect.any(String));
+      expect(notJson.status).toBe(415);
+      expect(handleOutlook).not.toHaveBeenCalled();
     });
 
     it('queues Outlook notifications and lifecycle events with a 202', async () => {

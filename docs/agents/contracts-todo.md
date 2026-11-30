@@ -28,4 +28,4 @@ Each is a class under `apps/api/src/endpoints/` validated through `RequestInputS
 8. **Processing** — `GET /user/processing/task-runs` · `GET /user/processing/calendar-events` · `GET /user/processing/messages` · `POST /user/processing/run-task`
 9. **Public actions** (`auth: 'public'`, HTML responses) — `GET /api/actions/:actionId` · `POST /api/actions/:actionId/execute`. The second one is excluded from the JSON-only guard in `MailOtterWorker.ts`; keep that exclude when it moves.
 
-SDK gap to settle on the way: a contract's `auth` does not emit OpenAPI `security` / `securitySchemes`, so the converted `/user/me` document no longer says it sits behind Cloudflare Access. `TODO(sdk)` in `MailOtterWorker.ts` once a fix is published.
+A contract's `auth` emits OpenAPI `security` (kit 1.18), so each converted endpoint says in `/docs` that it sits behind Cloudflare Access (`CloudflareAccess`); a hand-written class route can reference the same scheme name in its own `security`.

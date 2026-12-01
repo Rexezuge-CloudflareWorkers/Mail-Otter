@@ -1,5 +1,5 @@
+import { cn } from '@rexezuge/web';
 import { useTranslation } from 'react-i18next';
-import { cn } from '../../lib/utils';
 import type { ActiveView } from '../../types';
 import { AiUsageBar } from '../shared/AiUsageBar';
 import { LanguageSelector } from '../shared/LanguageSelector';

@@ -54,8 +54,9 @@ describe('redacted error logging', () => {
     const output = lines.join('\n');
     expect(output).not.toContain('supersecretaccesstoken');
     expect(output).not.toContain('dXNlcjpwYXNzd29yZA==');
-    expect(output).toContain('Bearer [REDACTED]');
-    expect(output).toContain('Basic [REDACTED]');
+    // The kit's default sink redacts the whole `Authorization` value after the local sanitizer, so the scheme word is
+    // no longer kept (stricter than before 1.19); only the marker is pinned.
+    expect(output).toContain('Authorization: [REDACTED]');
   });
 
   it('redacts tokens carried in query strings and key/value pairs', () => {

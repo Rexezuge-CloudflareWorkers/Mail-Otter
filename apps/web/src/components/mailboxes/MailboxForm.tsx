@@ -1,3 +1,4 @@
+import { Button, cn, Input } from '@rexezuge/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -6,9 +7,7 @@ import type { ProviderId } from '../../types';
 import { OAUTH2_FEATURES, OAUTH2_FEATURE_SCOPES } from '../../lib/constants';
 import type { OAuth2Feature } from '../../lib/constants';
 import { methodLabels, providerConnectionMethods, providerLabels } from '../../lib/providers';
-import { Input, Select } from '../ui/Input';
-import { Button } from '../ui/Button';
-import { cn } from '../../lib/utils';
+import { Select } from '../ui/Field';
 import { FORM_HIGHLIGHT_TIMEOUT_MS } from '../../lib/constants';
 
 export interface ApplicationFormState {

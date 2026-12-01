@@ -11,8 +11,6 @@
   "dependencies": {
     "@mail-otter/contracts": "workspace:*",
     "@rexezuge/web": "catalog:",
-    "class-variance-authority": "0.7.1",
-    "clsx": "2.1.1",
     "i18next": "^27.2.3",
     "lucide-react": "1.77.0",
     "react": "19.3.1",

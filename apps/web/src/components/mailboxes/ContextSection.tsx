@@ -1,7 +1,7 @@
+import { Button } from '@rexezuge/web';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
 import { formatTimestamp } from '../../lib/format';
-import { Button } from '../ui/Button';
 import { Metric } from '../shared/Metric';
 import { CollapsibleSection } from '../shared/CollapsibleSection';
 import { useMailboxCallbacks } from '../../contexts/MailboxCallbacksContext';

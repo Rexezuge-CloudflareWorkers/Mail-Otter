@@ -1,8 +1,8 @@
+import { cn } from '@rexezuge/web';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
 import { providerLabels } from '../../lib/providers';
 import { ConnectionBadge, ContextIndexBadge } from '../ui/Badge';
-import { cn } from '../../lib/utils';
 
 export function MailboxCard({
   application,

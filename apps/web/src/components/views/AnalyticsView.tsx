@@ -1,7 +1,7 @@
+import { Card, CardHeader, CardTitle, cn } from '@rexezuge/web';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication } from '../../types';
 import type { AnalyticsData } from '../../types';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
 import { Metric } from '../shared/Metric';
 import { FilterBar } from '../shared/FilterBar';
 import { MailboxSelect } from '../shared/MailboxSelect';
@@ -9,7 +9,6 @@ import { RefreshButton } from '../shared/RefreshButton';
 import { LineChart } from '../analytics/LineChart';
 import { StackedBarChart } from '../analytics/StackedBarChart';
 import { HorizontalBarList } from '../analytics/HorizontalBarList';
-import { cn } from '../../lib/utils';
 
 type DayOption = { value: 7 | 30 | 90; label: string };
 

@@ -420,7 +420,26 @@ describe('MailOtterWorker over createApiApp', () => {
       expect(executeWithToken).toHaveBeenCalledWith('action-1', 't', expect.any(Request), expect.anything());
     });
 
-    it('does not extend the JSON exception to the neighbouring action routes', async () => {
+    it('refuses any other body type on the confirmation post, and takes a fieldless post with no type', async () => {
+      const text = await call('/api/actions/action-1/execute?token=t', {
+        signedIn: false,
+        method: 'POST',
+        body: 'x=1',
+        headers: { 'content-type': 'text/plain' },
+      });
+      expect(text.status).toBe(415);
+      const json = await call('/api/actions/action-1/execute?token=t', {
+        signedIn: false,
+        method: 'POST',
+        body: '{}',
+        headers: { 'content-type': 'application/json' },
+      });
+      expect(json.status).toBe(415);
+      const bare = await call('/api/actions/action-1/execute?token=t', { signedIn: false, method: 'POST' });
+      expect(bare.status).toBe(200);
+    });
+
+    it('does not extend the form-type allowance to the neighbouring action routes', async () => {
       const response = await call('/api/actions/action-1/other?token=t', {
         signedIn: false,
         method: 'POST',

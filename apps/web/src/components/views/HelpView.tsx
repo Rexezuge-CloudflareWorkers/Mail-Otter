@@ -1,5 +1,5 @@
+import { Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { useTranslation } from 'react-i18next';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
 
 function StepList({ children }: { children: React.ReactNode }) {
   return <ol className="mt-3 space-y-2 text-sm text-[var(--color-text-secondary)] list-decimal list-inside leading-relaxed">{children}</ol>;

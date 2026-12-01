@@ -14,7 +14,8 @@ import type { ApiApp, ApiVariables } from '../types/ApiContext';
  * no fields: browsers send it as `application/x-www-form-urlencoded`, and over HTTP/2
  * may omit `Content-Length`. It authenticates with a single-use signed token in the
  * query string, not a cookie, so there is nothing for a cross-site form to ride on,
- * and the body is never read. Excluded from the JSON-only guard, and from nothing else.
+ * and the body is never read. It keeps a content-type guard of its own: exactly the form type (`allowByPath`), or no
+ * body at all (`allowEmptyBody`, since a fieldless form may omit the header). Any other body is 415.
  */
 const ACTION_CONFIRMATION_POST: RegExp = /^\/api\/actions\/[^/]+\/execute$/;
 
@@ -50,9 +51,14 @@ class MailOtterWorker extends AbstractEntrypointWorker {
       },
       // Guards: the kit's defaults. A `/user/*` mutation needs a same-origin `Origin` (or `Referer`) and a JSON body;
       // `/api/*` is called by providers and by a browser form post, neither of which carries a cookie, so the origin
-      // guard (scoped to `/user/*`) never sees them, and they are JSON or body-less. One content-type exclude (the
-      // form post) and one empty-body allowance (the Graph handshake), each with its reason above.
-      hardening: { contentType: { exclude: [ACTION_CONFIRMATION_POST], allowEmptyBody: [OUTLOOK_WEBHOOKS] } },
+      // guard (scoped to `/user/*`) never sees them, and they are JSON or body-less. One per-path type list (the form
+      // post) and two empty-body allowances (the form post and the Graph handshake), each with its reason above.
+      hardening: {
+        contentType: {
+          allowByPath: [{ match: ACTION_CONFIRMATION_POST, allow: ['application/x-www-form-urlencoded'] }],
+          allowEmptyBody: [ACTION_CONFIRMATION_POST, OUTLOOK_WEBHOOKS],
+        },
+      },
       auth: { '/user/*': userAuthentication() },
       hooks: {
         beforeAuth: [

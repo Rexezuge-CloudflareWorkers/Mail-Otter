@@ -1,10 +1,10 @@
+import { Button } from '@rexezuge/web';
 import { ExternalLink, ScrollText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ApplicationContextDocument, ConnectedApplication } from '../../types';
 import { formatTimestamp } from '../../lib/format';
 import { providerLabels } from '../../lib/providers';
 import { DocStatusBadge } from '../ui/Badge';
-import { Button } from '../ui/Button';
 
 function AuditValue({ label, value }: { label: string; value: string }) {
   return (

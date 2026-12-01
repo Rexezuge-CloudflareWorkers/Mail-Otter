@@ -1,5 +1,5 @@
+import { Card } from '@rexezuge/web';
 import type { ReactNode } from 'react';
-import { Card } from '../ui/Card';
 
 export function FilterBar({ title, children }: { title?: string; children: ReactNode }) {
   return (

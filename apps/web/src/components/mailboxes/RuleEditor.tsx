@@ -1,3 +1,4 @@
+import { Button, Input } from '@rexezuge/web';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -7,8 +8,6 @@ import type {
   EmailRuleConditionMatcher,
   EmailRuleConditionMatcherField,
 } from '../../types';
-import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
 import { suggestRule as apiSuggestRule, loadLabels as apiLoadLabels } from '../../services/applicationService';
 import {
   DETECTED_ACTION_TYPE_OPTIONS,

@@ -1,8 +1,8 @@
+import { cn } from '@rexezuge/web';
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Label } from '../ui/Input';
-import { cn } from '../../lib/utils';
+import { Label } from '../ui/Field';
 import { COPY_FEEDBACK_TIMEOUT_MS } from '../../lib/constants';
 
 export function ReadOnlyField({ label, value, showCopy = false }: { label: string; value: string; showCopy?: boolean }) {

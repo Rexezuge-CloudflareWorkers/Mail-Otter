@@ -1,9 +1,8 @@
+import { Button, Input } from '@rexezuge/web';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectedApplication, SenderDomainFilters } from '../../types';
-import { Button } from '../ui/Button';
 import { CollapsibleSection } from '../shared/CollapsibleSection';
-import { Input } from '../ui/Input';
 import { useMailboxCallbacks } from '../../contexts/MailboxCallbacksContext';
 
 export function SenderFilterSection({ application }: { application: ConnectedApplication }) {

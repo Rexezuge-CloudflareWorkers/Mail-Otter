@@ -234,15 +234,13 @@ const BLOCKED_HOSTNAMES: ReadonlySet<string> = new Set([
 
 const isPrivateHost = (hostname: string): boolean => {
   const host: string = hostname.replace(/^\[/, '').replace(/\]$/, '').toLowerCase();
-  if (
+  return (
     BLOCKED_HOSTNAMES.has(host) ||
     PRIVATE_IPV6_PATTERN.test(host) ||
-    PRIVATE_IPV4_PATTERNS.some((pattern: RegExp): boolean => pattern.test(host))
-  )
-    return true;
-  // `0x7f.1` / `2130706433` style obfuscated loopback literals
-  if (/^\d+$/.test(host)) return true;
-  return false;
+    PRIVATE_IPV4_PATTERNS.some((pattern: RegExp): boolean => pattern.test(host)) ||
+    // `0x7f.1` / `2130706433` style obfuscated loopback literals
+    /^\d+$/.test(host)
+  );
 };
 
 const WebhookUrlSchema = z

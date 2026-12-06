@@ -4,12 +4,12 @@ class SenderFilterUtil {
   public static extractEmailAddress(from: string): string {
     const lt = from.indexOf('<');
     const gt = lt === -1 ? -1 : from.indexOf('>', lt + 1);
-    return lt !== -1 && gt !== -1
-      ? from
+    return lt === -1 || gt === -1
+      ? from.toLowerCase().trim()
+      : from
           .slice(lt + 1, gt)
           .toLowerCase()
-          .trim()
-      : from.toLowerCase().trim();
+          .trim();
   }
 
   public static matchesPattern(emailAddress: string, pattern: string): boolean {

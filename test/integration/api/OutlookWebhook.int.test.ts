@@ -8,7 +8,7 @@ let appCounter = 0;
 const CLIENT_STATE = 'test-client-state';
 
 async function seedApplicationWithSubscription(
-  clientStateHash?: string | null,
+  clientStateHash: string | null = null,
 ): Promise<{ applicationId: string; externalSubscriptionId: string }> {
   appCounter++;
   const applicationId = `outlook-app-${appCounter}-${Date.now()}`;
@@ -26,7 +26,7 @@ async function seedApplicationWithSubscription(
     `INSERT INTO provider_subscriptions (subscription_id, application_id, provider_id, external_subscription_id, client_state_hash, status, created_at, updated_at) ` +
       `VALUES (?, ?, 'microsoft-outlook', ?, ?, 'active', ?, ?)`,
   )
-    .bind(`sub-${applicationId}`, applicationId, externalSubscriptionId, clientStateHash ?? null, now, now)
+    .bind(`sub-${applicationId}`, applicationId, externalSubscriptionId, clientStateHash, now, now)
     .run();
   return { applicationId, externalSubscriptionId };
 }

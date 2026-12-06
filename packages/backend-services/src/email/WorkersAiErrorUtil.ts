@@ -17,8 +17,7 @@ class WorkersAiErrorUtil {
   private static collectErrorValues(error: unknown, seen: WeakSet<object> = new WeakSet<object>(), depth = 0): string[] {
     if (error === null || error === undefined || depth > 6) return [];
     if (typeof error === 'string' || typeof error === 'number') return [String(error)];
-    if (typeof error !== 'object') return [];
-    if (seen.has(error)) return [];
+    if (typeof error !== 'object' || seen.has(error)) return [];
     seen.add(error);
 
     const values: string[] = [];

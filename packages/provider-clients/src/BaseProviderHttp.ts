@@ -47,9 +47,9 @@ function createProviderApiErrorFromStatus(
   operation: string,
   status: number,
   statusText: string,
-  detail: string,
+  detail: string = statusText,
 ): Error {
-  const message: string = `${providerName} ${operation} failed (${status.toString()}): ${detail || statusText}`;
+  const message: string = `${providerName} ${operation} failed (${status.toString()}): ${detail}`;
   return isRetryableHttpStatus(status) ? new ProviderApiRetryableError(message) : new ProviderApiNonRetryableError(message);
 }
 

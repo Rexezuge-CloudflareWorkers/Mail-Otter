@@ -75,9 +75,9 @@ class SyncedCalendarEventDAO extends BaseDAO {
 
   private static parseCursor(cursor: string | undefined): { syncedAt: number; syncEventId: string } | undefined {
     const parsed = CursorCodec.decode<{ syncedAt?: unknown; syncEventId?: unknown }>(cursor);
-    return !parsed || typeof parsed.syncedAt !== 'number' || typeof parsed.syncEventId !== 'string'
-      ? undefined
-      : { syncedAt: parsed.syncedAt, syncEventId: parsed.syncEventId };
+    return parsed && typeof parsed.syncedAt === 'number' && typeof parsed.syncEventId === 'string'
+      ? { syncedAt: parsed.syncedAt, syncEventId: parsed.syncEventId }
+      : undefined;
   }
 
   private static toEvent(row: SyncedCalendarEventInternal): SyncedCalendarEvent {

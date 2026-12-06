@@ -37,6 +37,24 @@ export default tseslint.config(
   }),
 
   /**
+   * Unicorn 78 promotes `no-asterisk-prefix-in-documentation-comments` into its
+   * recommended set. The family lint table predates that promotion and does
+   * not carry the rule, so it arrives here with the dependency bump alone.
+   *
+   * Conventional prefixed JSDoc blocks are the repo's (and TypeScript's) house
+   * style: the autofix strips the prefixes and the shared inner indentation,
+   * leaving ~200 documentation blocks unreadable and inconsistent with the
+   * kit's own sources. There is no option to keep the prefix and only check
+   * the indentation, so the rule stays off rather than trading readable docs
+   * for a clean lint run.
+   */
+  {
+    rules: {
+      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
+    },
+  },
+
+  /**
    * React Hooks, for the SPA.
    *
    * The kit deliberately does not ship this plugin — it would take the kit out
@@ -103,6 +121,11 @@ export default tseslint.config(
       'sonarjs/todo-tag': 'off',
       // Fixture data and ID generation in tests are not security-relevant.
       'sonarjs/pseudo-random': 'off',
+      // Fixture builders deliberately expose optional overrides even when the
+      // current suite happens to call every one of them with its default.
+      // Keeping the parameter documents the default under test and lets the
+      // next case exercise a non-default value without rewriting the helper.
+      'unicorn/no-unnecessary-parameters': 'off',
     },
   },
 );

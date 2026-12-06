@@ -102,7 +102,7 @@ class WorkersAiResponseUtil {
     totalTokens: number | undefined,
   ): number | undefined {
     const outputTokensFromTotal: number | undefined =
-      promptTokens !== undefined && totalTokens !== undefined ? Math.max(0, totalTokens - promptTokens) : undefined;
+      promptTokens === undefined || totalTokens === undefined ? undefined : Math.max(0, totalTokens - promptTokens);
     if (outputTokens === undefined) return outputTokensFromTotal;
     return outputTokensFromTotal === undefined ? outputTokens : Math.max(outputTokens, outputTokensFromTotal);
   }

@@ -225,7 +225,7 @@ class ProcessedMessageDAO extends BaseDAO {
     observedStatus: ProcessedMessageStatus,
     observedUpdatedAt: number,
     providerThreadId: string | null | undefined,
-    providerStableMessageFingerprint: string | null | undefined,
+    providerStableMessageFingerprint: string | null = null,
   ): Promise<boolean> {
     const now: number = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const staleCutoff: number = now - PROCESSING_STALE_AFTER_SECONDS;
@@ -234,7 +234,7 @@ class ProcessedMessageDAO extends BaseDAO {
       [
         PROCESSED_MESSAGE_STATUS_PROCESSING,
         providerThreadId || null,
-        providerStableMessageFingerprint || null,
+        providerStableMessageFingerprint,
         now,
         applicationId,
         providerMessageId,
@@ -304,9 +304,9 @@ class ProcessedMessageDAO extends BaseDAO {
 
   private static parseListCursor(cursor: string | undefined): { createdAt: number; processedMessageId: string } | undefined {
     const parsed = CursorCodec.decode<{ createdAt?: unknown; processedMessageId?: unknown }>(cursor);
-    return !parsed || typeof parsed.createdAt !== 'number' || typeof parsed.processedMessageId !== 'string'
-      ? undefined
-      : { createdAt: parsed.createdAt, processedMessageId: parsed.processedMessageId };
+    return parsed && typeof parsed.createdAt === 'number' && typeof parsed.processedMessageId === 'string'
+      ? { createdAt: parsed.createdAt, processedMessageId: parsed.processedMessageId }
+      : undefined;
   }
 
   private static readonly processedMessageColumns: string = [

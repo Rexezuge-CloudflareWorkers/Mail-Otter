@@ -116,8 +116,8 @@ function cleanText(value: string): string {
   return value.replaceAll(/\s+/g, ' ').trim().slice(0, MAX_TEXT_LENGTH);
 }
 
-function cleanOptionalText(value: string | undefined): string | undefined {
-  const cleaned: string = cleanText(value || '');
+function cleanOptionalText(value: string = ''): string | undefined {
+  const cleaned: string = cleanText(value);
   return cleaned || undefined;
 }
 

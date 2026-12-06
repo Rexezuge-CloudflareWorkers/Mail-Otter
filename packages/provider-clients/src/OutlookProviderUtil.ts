@@ -100,9 +100,9 @@ class OutlookProviderUtil {
     lifecycleNotificationUrl: string,
     clientState: string,
     expiresAt: number,
-    folderId?: string,
+    folderId: string = 'Inbox',
   ): Promise<OutlookSubscriptionResult> {
-    const resource = `/me/mailFolders('${folderId ?? 'Inbox'}')/messages`;
+    const resource = `/me/mailFolders('${folderId}')/messages`;
     const data = await fetchJsonWithBearer<{
       id?: string;
       expirationDateTime?: string;

@@ -51,7 +51,7 @@ class AiUsageUtil {
     const completionTokensFromUsage: number | undefined = this.toTokenCount(usage?.completionTokens);
     const totalTokens: number | undefined = this.toTokenCount(usage?.totalTokens);
     const completionTokensFromTotal: number | undefined =
-      promptTokensFromUsage !== undefined && totalTokens !== undefined ? Math.max(0, totalTokens - promptTokens) : undefined;
+      promptTokensFromUsage === undefined || totalTokens === undefined ? undefined : Math.max(0, totalTokens - promptTokens);
     const completionTokens: number =
       this.maxTokenCount(completionTokensFromUsage, completionTokensFromTotal) ?? this.estimateTokensFromText(fallbackOutputText);
     return this.estimateTextGenerationUsageForTokenCounts(model, promptTokens, completionTokens);

@@ -1,7 +1,7 @@
 class NonRetryableError extends Error {
-  constructor(message: string, name?: string) {
+  constructor(message: string, name = 'NonRetryableError') {
     super(message);
-    this.name = name || 'NonRetryableError';
+    this.name = name;
   }
 }
 

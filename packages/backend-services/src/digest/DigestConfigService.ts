@@ -26,7 +26,7 @@ class DigestConfigService {
 
   public async getConfig(applicationId: string): Promise<DigestConfig> {
     const dao = await this.dao();
-    const [enabledRaw, sendTime, sectionsRaw, lastSentAt] = await Promise.all([
+    const [enabledRaw, sendTime, sectionsRaw, lastSentAt = null] = await Promise.all([
       dao.getProviderConfig(applicationId, DIGEST_CONFIG_KEY_ENABLED),
       dao.getProviderConfig(applicationId, DIGEST_CONFIG_KEY_SEND_TIME),
       dao.getProviderConfig(applicationId, DIGEST_CONFIG_KEY_SECTIONS),
@@ -34,9 +34,12 @@ class DigestConfigService {
     ]);
     return {
       enabled: enabledRaw === 'true',
+      // The DAO returns null for an unset config row, so a parameter default
+      // (which only covers undefined) would leak null into the send-time field.
+      // eslint-disable-next-line unicorn/prefer-default-parameters
       sendTime: sendTime ?? '08:00',
       sections: sectionsRaw ? (JSON.parse(sectionsRaw) as string[]) : DIGEST_ALL_SECTIONS,
-      lastSentAt: lastSentAt ?? null,
+      lastSentAt,
     };
   }
 
@@ -57,13 +60,13 @@ class DigestConfigService {
     await dao.setProviderConfig(applicationId, DIGEST_CONFIG_KEY_LAST_SENT_AT, new Date().toISOString());
   }
 
-  public async isDueToSend(applicationId: string, timeZone: string): Promise<boolean> {
+  public async isDueToSend(applicationId: string, timeZone: string = 'UTC'): Promise<boolean> {
     const config = await this.getConfig(applicationId);
     if (!config.enabled) return false;
 
     const now = new Date();
     const localParts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: timeZone || 'UTC',
+      timeZone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -87,7 +90,7 @@ class DigestConfigService {
     if (config.lastSentAt) {
       const lastSentDate = new Date(config.lastSentAt);
       const lastSentLocalParts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: timeZone || 'UTC',
+        timeZone,
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',

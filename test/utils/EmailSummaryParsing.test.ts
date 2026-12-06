@@ -26,6 +26,9 @@ describe('EmailSummaryUtil parsing and rendering', () => {
         keyDetails: ['  spaced   out  ', ''],
         actions: [
           { type: 'calendar.add_event', title: 'Party', description: 'Fun', confidence: 0.9, parameters: { a: 1 } },
+          // Stringify turns NaN into null; the case pins how the parser drops
+          // a non-finite confidence that arrives as JSON null.
+          // eslint-disable-next-line unicorn/no-unsafe-json-serialization
           { type: 'calendar.add_event', title: 'Bad', description: 'x', confidence: NaN },
           { type: 'unknown.thing', title: 't', description: 'd' },
           { type: 'manual.todo', title: 'only-title' },

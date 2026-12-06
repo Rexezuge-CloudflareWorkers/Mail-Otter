@@ -77,9 +77,9 @@ class BackgroundTaskRunDAO extends KitBackgroundTaskRunDAO {
 
   private static parseListCursor(cursor: string | undefined): { startedAt: number; runId: string } | undefined {
     const parsed = CursorCodec.decode<{ startedAt?: unknown; runId?: unknown }>(cursor);
-    return !parsed || typeof parsed.startedAt !== 'number' || typeof parsed.runId !== 'string'
-      ? undefined
-      : { startedAt: parsed.startedAt, runId: parsed.runId };
+    return parsed && typeof parsed.startedAt === 'number' && typeof parsed.runId === 'string'
+      ? { startedAt: parsed.startedAt, runId: parsed.runId }
+      : undefined;
   }
 }
 

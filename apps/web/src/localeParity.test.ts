@@ -28,7 +28,6 @@ const leafKeys = (value: Json, prefix = ''): string[] => {
 };
 
 const interpolationVars = (value: string): string[] =>
-  // eslint-disable-next-line unicorn/prefer-string-replace-all -- tsconfig lib is ES2020
   (value.match(/\{\{[^{}]+\}\}/g) ?? []).map((token) => token.replace(/[{}]/g, '')).sort();
 
 /**
@@ -82,12 +81,18 @@ describe('SPA locale parity', () => {
   });
 
   it.each([...SUPPORTED_LANGUAGES])('%s has no empty translation', (tag) => {
-    const walk = (value: Json, prefix = ''): string[] =>
-      Object.entries(value).flatMap(([key, child]) => {
+    const walk = (value: Json, prefix = ''): string[] => {
+      const paths: string[] = [];
+      for (const [key, child] of Object.entries(value)) {
         const path = prefix ? `${prefix}.${key}` : key;
-        if (typeof child === 'string') return child.trim() ? [] : [path];
-        return child ? walk(child, path) : [];
-      });
+        if (typeof child === 'string') {
+          if (!child.trim()) paths.push(path);
+        } else if (child) {
+          paths.push(...walk(child, path));
+        }
+      }
+      return paths;
+    };
     expect(walk(readLocale(tag)), `${tag} has blank strings`).toEqual([]);
   });
 });

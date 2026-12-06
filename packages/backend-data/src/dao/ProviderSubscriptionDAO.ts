@@ -88,10 +88,10 @@ class ProviderSubscriptionDAO extends BaseDAO {
     return row ? this.toSubscription(row) : undefined;
   }
 
-  public async listActiveRenewalCandidates(now: number, maxExpiresAt: number): Promise<ProviderSubscription[]> {
+  public async listActiveRenewalCandidates(now: number, maxExpiresAt: number = now): Promise<ProviderSubscription[]> {
     const rows: ProviderSubscriptionInternal[] = await this.all<ProviderSubscriptionInternal>(
       ` SELECT subscription_id, application_id, provider_id, external_subscription_id, webhook_secret_hash, client_state_hash, gmail_history_id, imap_cursor, resource, status, expires_at, last_notification_at, last_renewed_at, last_error, renewal_retry_count, renewal_next_retry_at, created_at, updated_at FROM provider_subscriptions WHERE status IN (?, ?) AND expires_at IS NOT NULL AND expires_at <= ? AND (renewal_next_retry_at IS NULL OR renewal_next_retry_at <= ?) ORDER BY expires_at ASC `,
-      [PROVIDER_SUBSCRIPTION_STATUS_ACTIVE, PROVIDER_SUBSCRIPTION_STATUS_ERROR, maxExpiresAt || now, now],
+      [PROVIDER_SUBSCRIPTION_STATUS_ACTIVE, PROVIDER_SUBSCRIPTION_STATUS_ERROR, maxExpiresAt, now],
     );
     return rows.map((row: ProviderSubscriptionInternal): ProviderSubscription => this.toSubscription(row));
   }

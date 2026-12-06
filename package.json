@@ -46,7 +46,7 @@
     "@rexezuge/testing": "catalog:",
     "@rexezuge/tooling": "catalog:",
     "@rexezuge/web": "catalog:",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@vitejs/plugin-react": "6.3.0",
     "@vitest/coverage-v8": "4.1.10",
     "eslint": "10.15.0",

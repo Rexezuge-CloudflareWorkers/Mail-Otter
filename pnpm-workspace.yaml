@@ -22,7 +22,7 @@ catalog:
   '@rexezuge/errors': 1.22.1
   '@rexezuge/http': 1.22.1
   '@rexezuge/i18n': 1.22.1
-  '@rexezuge/identity': 1.22.1
+  '@rexezuge/identity': 2.0.0
   '@rexezuge/runtime': 1.22.1
   '@rexezuge/shared': 1.22.1
   '@rexezuge/testing': 1.22.1

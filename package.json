@@ -62,7 +62,7 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.73.0",
-    "vite": "8.3.8",
+    "vite": "8.4.1",
     "vitest": "4.1.11",
     "wrangler": "4.166.0",
     "zod": "4.6.7"
